@@ -7,8 +7,8 @@ const DEFAULT_HTTPS_PROXY_URL = 'https://medhat-tv-proxy.medhat-faa2.workers.dev
 const ADMIN_API_BASE = 'https://medhat-tv-proxy.medhat-faa2.workers.dev';
 const DEFAULT_UPDATE_URL = 'https://medhattfathy.github.io/medhat-tv/version.json';
 
-const APP_VERSION = '2.0.0';
-const APP_VERSION_CODE = 200;
+const APP_VERSION = '2.0.1';
+const APP_VERSION_CODE = 201;
 
 const STORAGE_KEYS = {
   favorites: 'medhat_tv_favorites_v1',
@@ -66,6 +66,7 @@ const DEFAULT_ARABIC_VOD = [
   {
     id: 'vod_risalah_1976',
     title: 'فيلم الرسالة (1976)',
+    kind: 'movies',
     type: 'فيلم تاريخي',
     year: '1976',
     poster: 'https://archive.org/services/img/1976_20210316',
@@ -75,6 +76,7 @@ const DEFAULT_ARABIC_VOD = [
   {
     id: 'vod_omar_mukhtar',
     title: 'فيلم عمر المختار (HD 720p)',
+    kind: 'movies',
     type: 'فيلم تاريخي',
     year: '1981',
     poster: 'https://archive.org/services/img/HD720p_201507',
@@ -84,6 +86,7 @@ const DEFAULT_ARABIC_VOD = [
   {
     id: 'vod_mummy_1969',
     title: 'فيلم المومياء — يوم أن تُحصى السنين',
+    kind: 'movies',
     type: 'كلاسيكي مصري',
     year: '1969',
     poster: 'https://archive.org/services/img/The_Night_of_Counting_the_Years',
@@ -93,6 +96,7 @@ const DEFAULT_ARABIC_VOD = [
   {
     id: 'vod_kingdom_solomon',
     title: 'فيلم مملكة سليمان',
+    kind: 'movies',
     type: 'فيلم تاريخي',
     year: '2010',
     poster: 'https://archive.org/services/img/TheKingdomOfSolomon',
@@ -102,11 +106,62 @@ const DEFAULT_ARABIC_VOD = [
   {
     id: 'vod_color_paradise',
     title: 'فيلم لون الفردوس',
+    kind: 'movies',
     type: 'دراما إنسانية',
     year: '1999',
     poster: 'https://archive.org/services/img/TheColorOfParadise',
     url: 'https://archive.org/download/TheColorOfParadise/The.Color.Of.Paradise%20%28Rang-e%20Khoda-1999%29%20Dvdrip.mp4',
     desc: 'فيلم درامي إنساني كلاسيكي.'
+  },
+  {
+    id: 'vod_play_hukm',
+    title: 'مسرحية الحكم لكم',
+    kind: 'plays',
+    type: 'مسرحية كوميدية',
+    year: 'كامل',
+    poster: 'https://archive.org/services/img/4Aflam4u',
+    url: 'https://archive.org/download/4Aflam4u/%D9%85%D8%B3%D8%B1%D8%AD%D9%8A%D8%A9%20%D8%A7%D9%84%D8%AD%D9%83%D9%85%20%D9%84%D9%83%D9%85%20%D8%AC%D9%88%D8%AF%D8%A9%20%D9%88%D8%A7%D8%B6%D8%AD%D8%A9%20%D8%B9%D8%A7%D9%84%D9%8A%D9%87%20%203%20%D8%B3%D8%A7%D8%B9%D8%A7%D8%AA%20%D9%83%D8%A7%D9%85%D9%84%D8%A9%20%D9%85%D9%86%20%D8%A7%D9%84%D8%B6%D8%AD%D9%83%20%D8%A7%D9%84%D9%85%D8%AA%D9%88%D8%A7%D8%B5%D9%84%20%20%D8%A7%D8%B4%D8%AA%D8%B1%D9%83%20%D8%A8%D9%82%D9%86%D8%A7%D8%AA%D9%8A%20%D8%A8%D8%A7%D9%84%D9%8A%D9%88%D8%AA%D9%8A%D9%88%D8%A8%20Aflam%204u.mp4',
+    desc: 'مسرحية كوميدية كاملة 3 ساعات.'
+  },
+  {
+    id: 'vod_play_mabrouk',
+    title: 'مسرحية مبروك ما ياكم',
+    kind: 'plays',
+    type: 'مسرحية كوميدية',
+    year: 'كامل',
+    poster: 'https://archive.org/services/img/3Aflam4u',
+    url: 'https://archive.org/download/3Aflam4u/%D9%85%D8%B3%D8%B1%D8%AD%D9%8A%D8%A9%20%D9%85%D8%A8%D8%B1%D9%88%D9%83%20%D9%85%D8%A7%20%D9%8A%D8%A7%D9%83%D9%85%20%D8%AC%D9%88%D8%AF%D8%A9%20%D9%88%D8%A7%D8%B6%D8%AD%D8%A9%20%D8%B9%D8%A7%D9%84%D9%8A%D9%87%20%203%20%D8%B3%D8%A7%D8%B9%D8%A7%D8%AA%20%D9%83%D8%A7%D9%85%D9%84%D8%A9%20%D9%85%D9%86%20%D8%A7%D9%84%D8%B6%D8%AD%D9%83%20%D8%A7%D9%84%D9%85%D8%AA%D9%88%D8%A7%D8%B5%D9%84%20%20%D8%A7%D8%B4%D8%AA%D8%B1%D9%83%20%D8%A8%D9%82%D9%86%D8%A7%D8%AA%D9%8A%20%D8%A8%D8%A7%D9%84%D9%8A%D9%88%D8%AA%D9%8A%D9%88%D8%A8%20Aflam%204u.mp4',
+    desc: 'مسرحية كوميدية كاملة.'
+  },
+  {
+    id: 'vod_play_great7',
+    title: 'مسرحية العظماء السبعة',
+    kind: 'plays',
+    type: 'مسرحية كوميدية',
+    year: 'كامل',
+    poster: 'https://archive.org/services/img/IMG7005',
+    url: 'https://archive.org/download/IMG7005/IMG_7005.mp4',
+    desc: 'مسرحية كوميدية عربية.'
+  },
+  {
+    id: 'vod_play_lastman',
+    title: 'مسرحية آخر رجل بالعالم',
+    kind: 'plays',
+    type: 'مسرحية كوميدية',
+    year: 'كامل',
+    poster: 'https://archive.org/services/img/Aflam-4u',
+    url: 'https://archive.org/download/Aflam-4u/%D9%85%D8%B3%D8%B1%D8%AD%D9%8A%D8%A9%20%D8%A7%D8%AE%D8%B1%20%D8%B1%D8%AC%D9%84%20%D8%A8%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85%20%D8%AC%D9%88%D8%AF%D8%A9%20%D9%88%D8%A7%D8%B6%D8%AD%D8%A9%20%D8%B9%D8%A7%D9%84%D9%8A%D9%87%20%203%20%D8%B3%D8%A7%D8%B9%D8%A7%D8%AA%20%D9%83%D8%A7%D9%85%D9%84%D8%A9%20%D9%85%D9%86%20%D8%A7%D9%84%D8%B6%D8%AD%D9%83%20%D8%A7%D9%84%D9%85%D8%AA%D9%88%D8%A7%D8%B5%D9%84%20%20%D8%A7%D8%B4%D8%AA%D8%B1%D9%83%20%D8%A8%D9%82%D9%86%D8%A7%D8%AA%D9%8A%20%D8%A8%D8%A7%D9%84%D9%8A%D9%88%D8%AA%D9%8A%D9%88%D8%A8%20Aflam%204u.mp4',
+    desc: 'مسرحية كوميدية كاملة 3 ساعات.'
+  },
+  {
+    id: 'vod_series_domo3',
+    title: 'مسلسل دموع التماسيح — الحلقة 1',
+    kind: 'series',
+    type: 'مسلسل درامي',
+    year: 'حلقة 1',
+    poster: 'https://archive.org/services/img/Domo3tam',
+    url: 'https://archive.org/download/Domo3tam/D1_512kb.mp4',
+    desc: 'دراما عربية.'
   }
 ];
 

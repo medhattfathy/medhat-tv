@@ -708,7 +708,7 @@ const App = {
       `<div style="text-align:center;margin-bottom:12px">
         <div style="font-size:0.84rem;color:var(--text-muted);margin-bottom:4px">🏆 ${escapeHtml(match.league || '')}</div>
         <div style="font-size:0.82rem;color:var(--text-muted)">
-          الناقل الرسمي من API: ${allNames.map((nm) => `<strong style="color:var(--text)">${escapeHtml(nm)}</strong>`).join(' • ')}
+          القنوات الناقلة: ${allNames.map((nm) => `<strong style="color:var(--text)">${escapeHtml(nm)}</strong>`).join(' • ')}
         </div>
         <div style="font-size:0.78rem;color:#c4b5fd;margin-top:6px">اختر رقم قناة <strong>beIN</strong> الفعلية للمباراة وسيتم حفظها تلقائياً لها:</div>
       </div>
@@ -828,12 +828,13 @@ const App = {
       <div class="categories-grid" id="categoriesGrid">
         ${DataStore.categories
           .map((cat) => {
-            const count = DataStore.getChannelsByCategory(cat.id).length;
+            const count = cat.id === 'arabic_vod' ? DataStore.getVodItems().length : DataStore.getChannelsByCategory(cat.id).length;
+            const unit = cat.id === 'arabic_vod' ? 'عمل' : 'قناة';
             return `
               <button class="cat-card" style="--cat-color:${cat.color}" data-cat="${escapeHtml(cat.id)}">
                 <div class="cat-top">
                   <span class="cat-icon">${cat.icon}</span>
-                  <span class="cat-count">${count} قناة</span>
+                  <span class="cat-count">${count} ${unit}</span>
                 </div>
                 <div>
                   <div class="cat-name">${escapeHtml(cat.name)}</div>
@@ -867,14 +868,26 @@ const App = {
     const cat = DataStore.getCategoryById(catId);
 
     if (catId === 'arabic_vod') {
-      const items = DataStore.getVodItems();
-      main.innerHTML = '<div class="section-head" style="margin-top:4px"><h2>🎞️ أفلام ومسلسلات عربية <span class="section-count">' + items.length + '</span></h2><button class="btn btn-secondary btn-sm" id="vodSearchArchiveBtn">بحث في Archive.org</button></div>' +
-        '<div class="info-note" style="background:rgba(234,179,8,0.1);border-color:rgba(234,179,8,0.32);color:#fef08a"><span style="flex-shrink:0">🎞️</span><span>أفلام عربية كلاسيكية مفتوحة من <strong>Archive.org</strong> + أي أفلام أو مسلسلات يضيفها الأدمن من لوحة التحكم (MP4 / YouTube / HLS).</span></div>' +
+      const allItems = DataStore.getVodItems();
+      const vodFilter = this.vodFilter || 'all';
+      const inferKind = (v) => v.kind || (/مسلسل/.test((v.title || '') + ' ' + (v.type || '')) ? 'series' : /مسرحي/.test((v.title || '') + ' ' + (v.type || '')) ? 'plays' : 'movies');
+      const items = vodFilter === 'all' ? allItems : allItems.filter((v) => inferKind(v) === vodFilter);
+      const cnt = (k) => allItems.filter((v) => inferKind(v) === k).length;
+      main.innerHTML = '<div class="section-head" style="margin-top:4px"><h2>🎞️ أفلام ومسلسلات عربية <span class="section-count">' + items.length + '</span></h2><button class="btn btn-secondary btn-sm" id="vodSearchArchiveBtn">🔍 بحث في الأرشيف</button></div>' +
+        '<div class="filter-pills">' +
+          '<button class="pill-btn ' + (vodFilter === 'all' ? 'active' : '') + '" data-vf="all">الكل (' + allItems.length + ')</button>' +
+          '<button class="pill-btn ' + (vodFilter === 'movies' ? 'active' : '') + '" data-vf="movies">أفلام (' + cnt('movies') + ')</button>' +
+          '<button class="pill-btn ' + (vodFilter === 'plays' ? 'active' : '') + '" data-vf="plays">مسرحيات (' + cnt('plays') + ')</button>' +
+          '<button class="pill-btn ' + (vodFilter === 'series' ? 'active' : '') + '" data-vf="series">مسلسلات (' + cnt('series') + ')</button>' +
+        '</div>' +
         '<div class="vod-grid" id="vodGrid">' + items.map((v, i) => '<div class="vod-card" data-vod-idx="' + i + '" tabindex="0" role="button"><div class="vod-poster">' + (v.poster ? '<img src="' + escapeHtml(v.poster) + '" alt="' + escapeHtml(v.title) + '" loading="lazy" onerror="this.remove()">' : '') + (v.year ? '<span class="vod-year">' + escapeHtml(v.year) + '</span>' : '') + '</div><div class="vod-info"><div class="vod-title">' + escapeHtml(v.title) + '</div><div class="vod-type">' + escapeHtml(v.type || 'فيلم / مسلسل') + '</div></div></div>').join('') + '</div>';
+      main.querySelectorAll('[data-vf]').forEach((btn) => {
+        btn.addEventListener('click', () => { this.vodFilter = btn.dataset.vf; this.renderCategoryView(main, 'arabic_vod'); });
+      });
       main.querySelectorAll('.vod-card').forEach((card) => {
         card.addEventListener('click', () => {
           const v = items[Number(card.dataset.vodIdx)];
-          if (v) MedhatPlayer.open({ id: v.id || ('vod_' + Date.now()), name: v.title, group: v.type || 'أفلام عربية', isLive: false, servers: [{ label: 'تشغيل مباشر (HD)', url: v.url }] });
+          if (v) MedhatPlayer.open({ id: v.id || ('vod_' + Date.now()), name: v.title, group: v.type || 'أفلام عربية', isLive: false, servers: [{ label: 'تشغيل مباشر', url: v.url }] });
         });
       });
       document.getElementById('vodSearchArchiveBtn').addEventListener('click', () => this.openVodSearchModal());
@@ -896,8 +909,8 @@ const App = {
         </div>
       </div>
       ${cat.id === 'bein'
-        ? `<div class="info-note" style="background:rgba(124,58,237,0.12);border-color:rgba(124,58,237,0.35);color:#ddd6fe"><span style="flex-shrink:0">🟣</span><span>مرتبة <strong>العربي الأول</strong> ثم قائمة عمودية بالترتيب (<strong>1</strong> وتحتها <strong>2</strong> وتحتها <strong>3</strong>...). أي قائمة M3U تستوردها فيها قنوات beIN هتتجمع وتترتب هنا تلقائياً.</span></div>`
-        : (cat.sourceUrl ? `<div class="info-note"><span style="flex-shrink:0">ℹ️</span><span>يتم جلب القنوات المفتوحة المجانية تلقائياً من مستودع <strong>iptv-org</strong> الرسمي. بعض القنوات قد تحتاج تجربة أكثر من سيرفر أو تكون متاحة جغرافياً فقط.</span></div>` : '')}
+        ? `<div class="info-note" style="background:rgba(124,58,237,0.12);border-color:rgba(124,58,237,0.35);color:#ddd6fe"><span style="flex-shrink:0">🟣</span><span>قنوات <strong>beIN SPORTS</strong> مرتبة — العربية أولاً (1، 2، 3...).</span></div>`
+        : (cat.sourceUrl ? `<div class="info-note"><span style="flex-shrink:0">ℹ️</span><span>قنوات بث مباشر مفتوحة — في حال توقف قناة جرّب السيرفر البديل أو اضغط فحص القنوات.</span></div>` : '')}
       <div id="catChannelsContainer">
         ${cat.id === 'bein' && channels.length
           ? groupBeinChannels(channels)
@@ -1077,7 +1090,7 @@ const App = {
         <button class="pill-btn ${this.matchFilter === 'ended' ? 'active' : ''}" data-mf="ended">انتهت (${endCnt})</button>
       </div>
 
-      <div class="info-note"><span style="flex-shrink:0">ℹ️</span><span>النتائج ومواعيد اليوم حقيقية ومباشرة بتوقيت جهازك. <strong>بخصوص رقم قناة beIN:</strong> الـ API المجاني لا يرسل أرقام قنوات beIN العربية الفعلية، لذا اضغط على أي مباراة واختر قناتها الحقيقية (أو القناة الأجنبية المتاحة) وسيتم <strong>تثبيتها لها تلقائياً</strong> بدون تخمين خاطئ!</span></div>
+      <div class="info-note"><span style="flex-shrink:0">ℹ️</span><span>مباريات اليوم بتوقيت جهازك مع تحديث تلقائي للنتائج. اضغط على أي مباراة للمشاهدة أو لاختيار القناة المناسبة.</span></div>
 
       <div class="matches-list" id="matchesList">
         ${filtered.length
