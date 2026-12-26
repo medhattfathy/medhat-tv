@@ -330,6 +330,7 @@ const DataStore = {
       theme: 'dark',
       autoFailover: true,
       prefer480p: false,
+      httpsProxyUrl: '',
       apiUrl: '',
       updateUrl: '',
       lastSync: 0,

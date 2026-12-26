@@ -175,6 +175,19 @@ const MedhatPlayer = {
     document.addEventListener('keydown', (ev) => this.handleKeydown(ev));
   },
 
+  resolveStreamUrl(rawUrl) {
+    const u = String(rawUrl || '').trim();
+    const isHttpsPage = location.protocol === 'https:';
+    const isHttpStream = /^http:\/\//i.test(u);
+    const proxy = (DataStore.settings.httpsProxyUrl || '').trim();
+
+    if (isHttpsPage && isHttpStream && proxy && /^https:\/\//i.test(proxy)) {
+      const normalized = proxy.includes('?url=') ? proxy : (proxy.endsWith('/') ? `${proxy}?url=` : `${proxy}/?url=`);
+      return { url: `${normalized}${encodeURIComponent(u)}`, proxied: true, blockedMixed: false };
+    }
+    return { url: u, proxied: false, blockedMixed: isHttpsPage && isHttpStream };
+  },
+
   open(channel, playlist = []) {
     if (!channel || !channel.servers || !channel.servers.length) {
       window.showToast && window.showToast('لا يوجد رابط بث متاح لهذه القناة', 'error');
@@ -184,10 +197,22 @@ const MedhatPlayer = {
     this.currentChannel = channel;
     this.playlist = playlist.length ? playlist : [channel];
     this.currentIndex = Math.max(0, this.playlist.findIndex((c) => c.id === channel.id));
-    // If Data Saver (480p) is enabled, automatically pick a 480p/360p/SD server if the channel has one!
+
     let startSrv = 0;
+    const isHttpsPage = location.protocol === 'https:';
+    const hasProxy = Boolean((DataStore.settings.httpsProxyUrl || '').trim());
+
+    // Prefer HTTPS server automatically when running inside an https:// page without a proxy
+    if (isHttpsPage && !hasProxy && channel.servers.length > 1) {
+      const idxHttps = channel.servers.findIndex((s) => /^https:\/\//i.test(s.url || ''));
+      if (idxHttps !== -1) startSrv = idxHttps;
+    }
+    // If Data Saver (480p) is enabled, automatically pick a 480p/360p/SD server if the channel has one!
     if (DataStore.settings.prefer480p && channel.servers.length > 1) {
-      const idx480 = channel.servers.findIndex((s) => /\b(480p|576p|360p|sd)\b/i.test(`${s.quality || ''} ${s.label || ''} ${s.url || ''}`));
+      const idx480 = channel.servers.findIndex((s) => {
+        const usable = !isHttpsPage || hasProxy || /^https:\/\//i.test(s.url || '');
+        return usable && /\b(480p|576p|360p|sd)\b/i.test(`${s.quality || ''} ${s.label || ''} ${s.url || ''}`);
+      });
       if (idx480 !== -1) startSrv = idx480;
     }
     this.serverIndex = startSrv;
@@ -244,19 +269,32 @@ const MedhatPlayer = {
 
     this.serverIndex = index;
     const server = ch.servers[index];
-    const url = server.url.trim();
+    const rawUrl = server.url.trim();
+    const resolved = this.resolveStreamUrl(rawUrl);
+    const url = resolved.url;
 
     this.destroyStream();
     this.el.error.classList.add('hidden');
     this.el.qualityPopup.classList.add('hidden');
     this.el.qualityLabel.textContent = 'تلقائي';
     this.el.qualityBtn.classList.add('hidden');
-    this.setLoading(true, `جاري تشغيل ${server.label || 'السيرفر'}...`);
+    this.setLoading(true, `جاري تشغيل ${server.label || 'السيرفر'}${resolved.proxied ? ' (HTTPS Proxy)' : ''}...`);
     this.renderServers();
     this.renderMeta();
 
+    // Clear honest error if an http:// stream is opened on an https:// page without a proxy
+    if (resolved.blockedMixed) {
+      const hasHttpsAlt = ch.servers.findIndex((s, i) => i !== index && /^https:\/\//i.test(s.url || ''));
+      if (DataStore.settings.autoFailover && hasHttpsAlt !== -1) {
+        this.loadServer(hasHttpsAlt);
+        return;
+      }
+      this.handleStreamError('هذا البث يعتمد على رابط http:// والمتصفح يمنع تشغيله داخل صفحات https://. فعّل "HTTPS Proxy" من الإعدادات (Cloudflare Worker مجاني) لتشغيل كل القنوات في المتصفح، أو شغّلها من تطبيق APK / EXE / SS IPTV.');
+      return;
+    }
+
     // 1) YouTube embed support
-    const ytEmbed = extractYouTubeEmbedUrl(url);
+    const ytEmbed = extractYouTubeEmbedUrl(rawUrl);
     if (ytEmbed) {
       this.el.video.classList.add('hidden');
       this.el.embed.classList.remove('hidden');
@@ -266,7 +304,7 @@ const MedhatPlayer = {
       return;
     }
 
-    const isHls = /\.m3u8(\?|$|#)/i.test(url) || url.includes('/hls/') || url.includes('manifest');
+    const isHls = /\.m3u8(\?|$|#)/i.test(rawUrl) || rawUrl.includes('/hls/') || rawUrl.includes('manifest');
 
     // 2) HLS.js built-in engine
     if (isHls && window.Hls && Hls.isSupported()) {

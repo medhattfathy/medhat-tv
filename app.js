@@ -38,6 +38,15 @@ const App = {
 
   init() {
     DataStore.init();
+    // Allow sharing a pre-configured HTTPS Proxy via ?proxy=https://...
+    try {
+      const sp = new URLSearchParams(location.search);
+      const qProxy = sp.get('proxy');
+      if (qProxy && /^https:\/\//i.test(qProxy)) {
+        DataStore.settings.httpsProxyUrl = qProxy.trim();
+        DataStore.saveSettings();
+      }
+    } catch {}
     this.applyTheme(DataStore.settings.theme);
 
     MedhatPlayer.init();
@@ -1273,6 +1282,21 @@ const App = {
       </div>
 
       <div class="panel-card">
+        <h3>🌐 تشغيل قنوات http:// داخل المتصفح (HTTPS Proxy)</h3>
+        <p>متصفحات Chrome وSafari وLG بتحظر روابط <code>http://</code> جوه صفحات <code>https://</code>. ارفع ملف <code>cloudflare-worker.js</code> مجاناً على <strong>Cloudflare Workers</strong> والصق رابط الـ Worker هنا لتشتغل كل قنوات <strong>beIN ومصر</strong> على أي متصفح!</p>
+        <div class="form-grid">
+          <div class="field">
+            <label for="proxyUrlInput">رابط HTTPS Proxy (اختياري)</label>
+            <input id="proxyUrlInput" type="url" dir="ltr" placeholder="https://medhat-proxy.YOURNAME.workers.dev/?url=" value="${escapeHtml(s.httpsProxyUrl || '')}">
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <button class="btn btn-primary" id="saveProxyBtn">حفظ الـ Proxy</button>
+            <a href="./cloudflare-worker.js" target="_blank" class="btn btn-secondary" style="text-decoration:none">فتح كود cloudflare-worker.js</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card">
         <h3>🔔 نظام إشعارات التحديثات التلقائية (الإصدار الحالي v${escapeHtml(APP_VERSION)})</h3>
         <p>ارفع ملف <code>version.json</code> (موجود في مشروعك) على رابط عام أو GitHub Raw، وأول ما تغيّر <code>versionCode</code> لرقم أعلى أي مستخدم يفتح التطبيق هيظهرله إشعار فوري بالتحديث.</p>
         <div class="form-grid">
@@ -1335,6 +1359,17 @@ const App = {
       DataStore.settings.prefer480p = ev.target.checked;
       DataStore.saveSettings();
       showToast(ev.target.checked ? 'تم تفعيل تفضيل جودة 480p لتوفير النت' : 'تم العودة للجودة التلقائية');
+    });
+
+    document.getElementById('saveProxyBtn').addEventListener('click', () => {
+      const val = document.getElementById('proxyUrlInput').value.trim();
+      if (val && !/^https:\/\//i.test(val)) {
+        showToast('يجب أن يبدأ رابط الـ Proxy بـ https://', 'error');
+        return;
+      }
+      DataStore.settings.httpsProxyUrl = val;
+      DataStore.saveSettings();
+      showToast(val ? 'تم حفظ HTTPS Proxy — كل قنوات http:// هتشتغل الآن في المتصفح!' : 'تم مسح الـ Proxy', 'success');
     });
 
     document.getElementById('saveCheckUpdateBtn').addEventListener('click', async () => {
