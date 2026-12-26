@@ -48,6 +48,7 @@ const App = {
       }
     } catch {}
     this.applyTheme(DataStore.settings.theme);
+    this.applyTvMode(Boolean(DataStore.settings.tvMode));
 
     MedhatPlayer.init();
     MedhatPlayer.onFavChange = () => {
@@ -175,6 +176,16 @@ const App = {
     const drawerCloseBtn = document.getElementById('drawerCloseBtn');
     const drawerBackdrop = document.getElementById('drawerBackdrop');
     const headerBrandBtn = document.getElementById('headerBrandBtn');
+    const headerTvModeBtn = document.getElementById('headerTvModeBtn');
+    if (headerTvModeBtn) {
+      headerTvModeBtn.addEventListener('click', () => {
+        const next = !DataStore.settings.tvMode;
+        DataStore.settings.tvMode = next;
+        DataStore.saveSettings();
+        this.applyTvMode(next);
+        showToast(next ? 'تم تفعيل وضع شاشة التلفزيون (استخدم الأسهم وOK)' : 'تم إغلاق وضع التلفزيون', next ? 'success' : 'info');
+      });
+    }
     const headerSearchBtn = document.getElementById('headerSearchBtn');
     const headerRefreshBtn = document.getElementById('headerRefreshBtn');
     const headerAddBtn = document.getElementById('headerAddBtn');
@@ -272,6 +283,7 @@ const App = {
       this.renderCurrentRoute();
     });
     window.addEventListener('keydown', (ev) => {
+      this.handleSpatialNav(ev);
       if (ev.key === 'F11' && !MedhatPlayer.isOpen) {
         ev.preventDefault();
         if (window.pywebview && window.pywebview.api && window.pywebview.api.toggle_fullscreen) {
@@ -290,6 +302,69 @@ const App = {
   updateOnlineStatus() {
     const banner = document.getElementById('offlineBanner');
     banner.classList.toggle('hidden', navigator.onLine);
+  },
+
+  applyTvMode(enabled) {
+    document.documentElement.setAttribute('data-tv-mode', enabled ? 'on' : 'off');
+    const btn = document.getElementById('headerTvModeBtn');
+    if (btn) btn.classList.toggle('tv-active', Boolean(enabled));
+  },
+
+  handleSpatialNav(ev) {
+    if (!DataStore.settings.tvMode || MedhatPlayer.isOpen) return;
+    const tag = ev.target && ev.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const dirMap = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+    const dir = dirMap[ev.key];
+    if (!dir) return;
+
+    const focusables = Array.from(
+      document.querySelectorAll('button:not(.hidden), .cat-card, .channel-card, .ch-row-card, .vod-card, .match-card, [tabindex="0"]')
+    ).filter((el) => {
+      if (el.offsetParent === null) return false;
+      const r = el.getBoundingClientRect();
+      return r.width > 10 && r.height > 10;
+    });
+    if (!focusables.length) return;
+
+    const cur = document.activeElement;
+    if (!cur || !focusables.includes(cur)) {
+      ev.preventDefault();
+      focusables[0].focus();
+      focusables[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return;
+    }
+
+    const cr = cur.getBoundingClientRect();
+    const cx = cr.left + cr.width / 2;
+    const cy = cr.top + cr.height / 2;
+    let best = null;
+    let bestScore = Infinity;
+
+    for (const el of focusables) {
+      if (el === cur) continue;
+      const r = el.getBoundingClientRect();
+      const ex = r.left + r.width / 2;
+      const ey = r.top + r.height / 2;
+      const dx = ex - cx;
+      const dy = ey - cy;
+
+      if (dir === 'up' && dy >= -8) continue;
+      if (dir === 'down' && dy <= 8) continue;
+      if (dir === 'left' && dx >= -8) continue;
+      if (dir === 'right' && dx <= 8) continue;
+
+      const primary = (dir === 'up' || dir === 'down') ? Math.abs(dy) : Math.abs(dx);
+      const secondary = (dir === 'up' || dir === 'down') ? Math.abs(dx) : Math.abs(dy);
+      const score = primary + secondary * 2.1;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+
+    if (best) {
+      ev.preventDefault();
+      best.focus();
+      best.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+    }
   },
 
   applyTheme(theme) {
@@ -1466,6 +1541,16 @@ const App = {
         </div>
         <div class="setting-row">
           <div>
+            <div class="setting-title">وضع شاشة التلفزيون (TV Mode)</div>
+            <div class="setting-desc">كروت وأيقونات أكبر مع تنقل كامل بأسهم ريموت LG وAndroid TV</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="setTvMode" ${s.tvMode ? 'checked' : ''}>
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <div>
             <div class="setting-title">إخفاء القنوات الواقفة تلقائياً</div>
             <div class="setting-desc">يخفي القنوات التي ثبت أنها لا تعمل عند فحصها</div>
           </div>
@@ -1524,6 +1609,15 @@ const App = {
       showToast(ev.target.checked ? 'تم تفعيل تفضيل جودة 480p لتوفير النت' : 'تم العودة للجودة التلقائية');
     });
 
+    const tvSw = document.getElementById('setTvMode');
+    if (tvSw) {
+      tvSw.addEventListener('change', (ev) => {
+        DataStore.settings.tvMode = ev.target.checked;
+        DataStore.saveSettings();
+        this.applyTvMode(ev.target.checked);
+        showToast(ev.target.checked ? 'تم تفعيل وضع شاشة التلفزيون' : 'تم إغلاق وضع التلفزيون');
+      });
+    }
     document.getElementById('setHideDead').addEventListener('change', (ev) => {
       DataStore.settings.hideDeadChannels = ev.target.checked;
       DataStore.saveSettings();

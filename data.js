@@ -7,8 +7,8 @@ const DEFAULT_HTTPS_PROXY_URL = 'https://medhat-tv-proxy.medhat-faa2.workers.dev
 const ADMIN_API_BASE = 'https://medhat-tv-proxy.medhat-faa2.workers.dev';
 const DEFAULT_UPDATE_URL = 'https://medhattfathy.github.io/medhat-tv/version.json';
 
-const APP_VERSION = '2.0.1';
-const APP_VERSION_CODE = 201;
+const APP_VERSION = '2.1.0';
+const APP_VERSION_CODE = 210;
 
 const STORAGE_KEYS = {
   favorites: 'medhat_tv_favorites_v1',
@@ -63,6 +63,28 @@ const PLAYLIST_PRESETS = [
 
 // Verified legal public archival Arabic movies & classics hosted on Archive.org (direct HTTPS MP4!)
 const DEFAULT_ARABIC_VOD = [
+  {"id": "yt_pl_PLk7aOjrbx", "title": "مسلسل الكبير أوي — الجزء 3", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/aS5k4RfFMvA/hqdefault.jpg?sqp=-oaymwEXCOADEI4CSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLAlGrAACSGGakgYknQ8oBaA0bpJNA", "url": "https://www.youtube.com/playlist?list=PLk7aOjrbxuooE-c4XAA-pCDT23aenSLRz", "desc": "جميع حلقات مسلسل الكبير أوي — الجزء 3 (30 حلقة) من YouTube."},
+  {"id": "yt_pl_PLVOFutd9Z", "title": "مسلسل الكبير أوي — الجزء 4", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/Drmfv62MWpg/hqdefault.jpg?sqp=-oaymwEXCOADEI4CSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDnRZkaLQtmsSVxvxkHhXZQ-h9oMQ", "url": "https://www.youtube.com/playlist?list=PLVOFutd9ZHVciW77LhF53qBsyZzaC9785", "desc": "جميع حلقات مسلسل الكبير أوي — الجزء 4 (30 حلقة) من YouTube."},
+  {"id": "yt_pl_PLTvq6nq4D", "title": "مسلسل الخواجة عبد القادر", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/4iyu6I_JpW0/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLBBG6ZrYcN-D5TI049PFBI188iKsg", "url": "https://www.youtube.com/playlist?list=PLTvq6nq4DeQEL69lhJe4lRgt883PKuTwu", "desc": "جميع حلقات مسلسل الخواجة عبد القادر (30 حلقة) من YouTube."},
+  {"id": "yt_pl_PLdLJSN32o", "title": "مسلسل الجماعة", "kind": "series", "type": "مسلسل كامل • 74 حلقة", "year": "74 حلقة", "poster": "https://i.ytimg.com/vi/i3ppNl0HRNk/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDRVDTaN777co0Z02lBMhyepVzYhg", "url": "https://www.youtube.com/playlist?list=PLdLJSN32o2ZETU4Xk5-Pyyl_l0PcvjJA7", "desc": "جميع حلقات مسلسل الجماعة (74 حلقة) من YouTube."},
+  {"id": "yt_pl_PLD1YFpk8A", "title": "مسلسل جراند أوتيل", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/WnFgKLDiqQo/hqdefault.jpg?sqp=-oaymwEXCOADEI4CSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDM6gu71AmrdJVQH75_jIoK4fOEig", "url": "https://www.youtube.com/playlist?list=PLD1YFpk8ALCynjHTQEj3U7t2mnBYAUtVC", "desc": "جميع حلقات مسلسل جراند أوتيل (30 حلقة) من YouTube."},
+  {"id": "yt_pl_PLe_aw5YJY", "title": "مسلسل تحت السيطرة", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/14OTuNHtrjA/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLCDla6ziV2sDVp10bxd29wlCqQ6Pg", "url": "https://www.youtube.com/playlist?list=PLe_aw5YJYOAY-91FwV6yA4lm94PHAzYSb", "desc": "جميع حلقات مسلسل تحت السيطرة (30 حلقة) من YouTube."},
+  {"id": "yt_pl_PLt8CyQKo2", "title": "مسلسل بدون ذكر أسماء", "kind": "series", "type": "مسلسل كامل • 28 حلقة", "year": "28 حلقة", "poster": "https://i.ytimg.com/vi/H0COQFc6uQ0/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDHFmZrDAgwcgitGK_YkgUVgNkBbA", "url": "https://www.youtube.com/playlist?list=PLt8CyQKo2AbuhMkMZZzEisfs-ilbGs3AY", "desc": "جميع حلقات مسلسل بدون ذكر أسماء (28 حلقة) من YouTube."},
+  {"id": "yt_pl_PLv9ORzpkD", "title": "مسلسل ونوس", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/fi_qsOF3rYg/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDJdcMOjy-l_EHMc3FH_aCgT4YXlg", "url": "https://www.youtube.com/playlist?list=PLv9ORzpkDtFNuD1a0hj-17NKJ1AgEHgS3", "desc": "جميع حلقات مسلسل ونوس (30 حلقة) من YouTube."},
+  {"id": "yt_pl_PLWxXeIVlF", "title": "مسلسل المال والبنون — الجزء 1", "kind": "series", "type": "مسلسل كامل • 21 حلقة", "year": "21 حلقة", "poster": "https://i.ytimg.com/vi/P0j1gYsGVwg/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDyqvxkWYgD4BKYameaGddhbPe6zQ", "url": "https://www.youtube.com/playlist?list=PLWxXeIVlFzP6WaeY20kE2AIV1M9ysKq6H", "desc": "جميع حلقات مسلسل المال والبنون — الجزء 1 (21 حلقة) من YouTube."},
+  {"id": "yt_pl_PLWxXeIVlF", "title": "مسلسل الضوء الشارد", "kind": "series", "type": "مسلسل كامل • 31 حلقة", "year": "31 حلقة", "poster": "https://i.ytimg.com/vi/urCAZrFyqHs/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLBsbeIu2lW-d0Nv1r4Sk2o57OzYcA", "url": "https://www.youtube.com/playlist?list=PLWxXeIVlFzP6ufH74w7xFPloNMAQiwvTg", "desc": "جميع حلقات مسلسل الضوء الشارد (31 حلقة) من YouTube."},
+  {"id": "yt_pl_PLWxXeIVlF", "title": "مسلسل أرابيسك", "kind": "series", "type": "مسلسل كامل • 42 حلقة", "year": "42 حلقة", "poster": "https://i.ytimg.com/vi/UmUzgC_iUtU/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLA4hAUhu4LIeD9OlQmlO0Wyah9TLA", "url": "https://www.youtube.com/playlist?list=PLWxXeIVlFzP7wne0syJChLD3ktq8Z1b0k", "desc": "جميع حلقات مسلسل أرابيسك (42 حلقة) من YouTube."},
+  {"id": "yt_pl_PLHbd0Adnz", "title": "مسلسل الصياد", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/Ek4K4STZ3lY/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLCoW5SOmaRFhWvmJAts7sBynlHr6A", "url": "https://www.youtube.com/playlist?list=PLHbd0AdnzwrjAQRBJ8HosLww_R5NY5ct5", "desc": "جميع حلقات مسلسل الصياد (30 حلقة) من YouTube."},
+  {"id": "yt_pl_PLUL-sctdH", "title": "مسلسل 30 يوم", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/rhCFgNDt11Q/hq720.jpg?sqp=-oaymwEdCNAFEJQDSFryq4qpAw8IARUAAIhCGAHtAWZmZkI=&rs=AOn4CLCubN67OgOTiYs8CcA64jODrUjH7g", "url": "https://www.youtube.com/playlist?list=PLUL-sctdHyuh-rS44YKYDkDPXpTrIswzn", "desc": "جميع حلقات مسلسل 30 يوم (30 حلقة) من YouTube."},
+  {"id": "yt_pl_PL3C44W4Wf", "title": "مسلسل الرجل العناب", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/tvfilm_banner/PL3C44W4WfEocyK595yKR7pOGEsSeyA6Kf/16_9_.jpg?sqp=CMHFwNkG-oaymwEICIAKENAFSFqi85f_AwYIhJaL1AY=&rs=AOn4CLDfUlq8qb_7nAU4OyBRETdrYGTaCg", "url": "https://www.youtube.com/playlist?list=PL3C44W4WfEocyK595yKR7pOGEsSeyA6Kf", "desc": "جميع حلقات مسلسل الرجل العناب (30 حلقة) من YouTube."},
+  {"id": "yt_pl_PLo8Li2YZL", "title": "مسلسل كفر دلهاب", "kind": "series", "type": "مسلسل كامل • 31 حلقة", "year": "31 حلقة", "poster": "https://i.ytimg.com/vi/Rw5nFUN2g64/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLA8aEGVhW771mnhi3hm6wfY5FZNXw", "url": "https://www.youtube.com/playlist?list=PLo8Li2YZLIOGlc3Fl7NBM6MXYVHxn2X6H", "desc": "جميع حلقات مسلسل كفر دلهاب (31 حلقة) من YouTube."},
+  {"id": "yt_pl_PLLyHrSUfD", "title": "مسلسل اسم مؤقت", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/9ak3BXCdUZE/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLA5LQCOq6NPYrGAcIvXdLjNlbqjcA", "url": "https://www.youtube.com/playlist?list=PLLyHrSUfDvbEZX7sBy2B2foUicKI93ouM", "desc": "جميع حلقات مسلسل اسم مؤقت (30 حلقة) من YouTube."},
+  {"id": "yt_pl_PLhcfSUzsA", "title": "مسلسل رقم مجهول", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/jqgINd_oZSU/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLCcUO7Sra8TB00IUV7V6gLywfXZxg", "url": "https://www.youtube.com/playlist?list=PLhcfSUzsA1nsDzWSJCE0gDE8Io0u2mhSU", "desc": "جميع حلقات مسلسل رقم مجهول (30 حلقة) من YouTube."},
+  {"id": "yt_pl_PL7ax4TChq", "title": "مسلسل المواطن X", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/urWhHWp4AuM/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDkYyEbf8oIyUNK8hCJ97P47a0yTA", "url": "https://www.youtube.com/playlist?list=PL7ax4TChqtOk80SnkxHEhg_vrVT-IPx7Q", "desc": "جميع حلقات مسلسل المواطن X (30 حلقة) من YouTube."},
+  {"id": "yt_pl_PLoooqPoxR", "title": "مسلسل نيللي وشريهان", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/dHtY6rPChJU/hqdefault.jpg?sqp=-oaymwEXCOADEI4CSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDxaybfXbHKrDNpWZ7zRyPlhqgzcw", "url": "https://www.youtube.com/playlist?list=PLoooqPoxRcqdlVHpij7hbL2QiGAX3ToxG", "desc": "جميع حلقات مسلسل نيللي وشريهان (30 حلقة) من YouTube."},
+  {"id": "yt_pl_PLWxXeIVlF", "title": "مسلسل لن أعيش في جلباب أبي", "kind": "series", "type": "مسلسل كامل • 36 حلقة", "year": "36 حلقة", "poster": "https://i.ytimg.com/vi/mWiw2G4eA3E/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDW2Ac7xM34S18L8xjjJ2L9hMOewQ", "url": "https://www.youtube.com/playlist?list=PLWxXeIVlFzP7-v_wb0uRl4uJLAtUdKVwy", "desc": "جميع حلقات مسلسل لن أعيش في جلباب أبي (36 حلقة) من YouTube."},
+  {"id": "yt_pl_PLMM16cxm2", "title": "مسلسل عايزة أتجوز", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/HHXQqCtAL8Y/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLCc9wWsPB4xe3E2ripwevp7S5gLPg", "url": "https://www.youtube.com/playlist?list=PLMM16cxm2tg1daAQbroCc4_iHMlmvp7-g", "desc": "جميع حلقات مسلسل عايزة أتجوز (30 حلقة) من YouTube."},
+  {"id": "yt_pl_PLWxXeIVlF", "title": "مسلسل حديث الصباح والمساء", "kind": "series", "type": "مسلسل كامل • 28 حلقة", "year": "28 حلقة", "poster": "https://i.ytimg.com/vi/YhkrV4LZew0/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDAt0DtB2-ZuTG2BN_a7fm7EE-7fA", "url": "https://www.youtube.com/playlist?list=PLWxXeIVlFzP5F-QScX7kKwa9iOafPXDvc", "desc": "جميع حلقات مسلسل حديث الصباح والمساء (28 حلقة) من YouTube."},
   {
     id: 'vod_risalah_1976',
     title: 'فيلم الرسالة (1976)',
@@ -152,16 +174,6 @@ const DEFAULT_ARABIC_VOD = [
     poster: 'https://archive.org/services/img/Aflam-4u',
     url: 'https://archive.org/download/Aflam-4u/%D9%85%D8%B3%D8%B1%D8%AD%D9%8A%D8%A9%20%D8%A7%D8%AE%D8%B1%20%D8%B1%D8%AC%D9%84%20%D8%A8%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85%20%D8%AC%D9%88%D8%AF%D8%A9%20%D9%88%D8%A7%D8%B6%D8%AD%D8%A9%20%D8%B9%D8%A7%D9%84%D9%8A%D9%87%20%203%20%D8%B3%D8%A7%D8%B9%D8%A7%D8%AA%20%D9%83%D8%A7%D9%85%D9%84%D8%A9%20%D9%85%D9%86%20%D8%A7%D9%84%D8%B6%D8%AD%D9%83%20%D8%A7%D9%84%D9%85%D8%AA%D9%88%D8%A7%D8%B5%D9%84%20%20%D8%A7%D8%B4%D8%AA%D8%B1%D9%83%20%D8%A8%D9%82%D9%86%D8%A7%D8%AA%D9%8A%20%D8%A8%D8%A7%D9%84%D9%8A%D9%88%D8%AA%D9%8A%D9%88%D8%A8%20Aflam%204u.mp4',
     desc: 'مسرحية كوميدية كاملة 3 ساعات.'
-  },
-  {
-    id: 'vod_series_domo3',
-    title: 'مسلسل دموع التماسيح — الحلقة 1',
-    kind: 'series',
-    type: 'مسلسل درامي',
-    year: 'حلقة 1',
-    poster: 'https://archive.org/services/img/Domo3tam',
-    url: 'https://archive.org/download/Domo3tam/D1_512kb.mp4',
-    desc: 'دراما عربية.'
   }
 ];
 
@@ -451,6 +463,7 @@ const DataStore = {
       autoFailover: true,
       prefer480p: false,
       hideDeadChannels: false,
+      tvMode: /web0s|webos|smart-tv|smarttv|androidtv|bravia|aft/i.test(navigator.userAgent || ''),
       httpsProxyUrl: DEFAULT_HTTPS_PROXY_URL,
       apiUrl: '',
       updateUrl: DEFAULT_UPDATE_URL,

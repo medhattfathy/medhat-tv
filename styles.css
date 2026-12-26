@@ -1055,6 +1055,50 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .stat-bar-wrap { height: 5px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; display: flex; margin-top: 3px; }
 .stat-bar-home { background: #e50914; height: 100%; }
 .stat-bar-away { background: #3b82f6; height: 100%; }
+
+/* ================= TV Mode (LG webOS / Android TV Remote Navigation) ================= */
+.icon-btn.tv-active {
+  background: rgba(124, 58, 237, 0.28);
+  color: #ddd6fe;
+  border: 1px solid rgba(167, 139, 250, 0.6);
+}
+[data-tv-mode="on"] {
+  font-size: 18px;
+}
+[data-tv-mode="on"] .bottom-nav { display: none !important; }
+[data-tv-mode="on"] .desktop-nav { display: flex !important; }
+[data-tv-mode="on"] .main-content {
+  max-width: 1680px;
+  padding: 24px 32px 48px;
+}
+[data-tv-mode="on"] .categories-grid {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+[data-tv-mode="on"] .cat-card { min-height: 150px; padding: 20px; }
+[data-tv-mode="on"] .channels-grid {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 18px;
+}
+[data-tv-mode="on"] .channel-card { padding: 22px 14px 16px; }
+[data-tv-mode="on"] .ch-logo-box { width: 84px; height: 84px; }
+[data-tv-mode="on"] .vod-grid {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+[data-tv-mode="on"] button:focus,
+[data-tv-mode="on"] .cat-card:focus,
+[data-tv-mode="on"] .channel-card:focus,
+[data-tv-mode="on"] .ch-row-card:focus,
+[data-tv-mode="on"] .vod-card:focus,
+[data-tv-mode="on"] .match-card:focus,
+[data-tv-mode="on"] [tabindex="0"]:focus {
+  outline: 3px solid #a78bfa !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(124, 58, 237, 0.32), 0 14px 32px rgba(0, 0, 0, 0.55) !important;
+  transform: scale(1.035);
+  z-index: 10;
+}
 .match-pick-btn {
   font-size: 0.68rem;
   font-weight: 800;

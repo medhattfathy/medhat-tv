@@ -11,7 +11,12 @@ const ASPECT_MODES = [
 
 function extractYouTubeEmbedUrl(url) {
   if (!url) return null;
-  let m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/live\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+  // Support full YouTube playlists (all episodes of a series!)
+  const pl = url.match(/[?&]list=([a-zA-Z0-9_-]{12,})/);
+  if (pl && pl[1] && /youtube\.com\/(?:playlist|watch)/i.test(url)) {
+    return `https://www.youtube.com/embed/videoseries?list=${pl[1]}&autoplay=1&rel=0`;
+  }
+  const m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/live\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
   if (m && m[1]) {
     return `https://www.youtube.com/embed/${m[1]}?autoplay=1&rel=0&playsinline=1`;
   }
