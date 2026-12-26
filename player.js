@@ -35,6 +35,8 @@ const MedhatPlayer = {
   serverIndex: 0,
   aspectIdx: 0,
   hideTimer: null,
+  statsTimer: null,
+  speedIdx: 1,
   isOpen: false,
   isDesktopFs: false,
   lastTapTime: 0,
@@ -83,6 +85,9 @@ const MedhatPlayer = {
       qualityBtn: document.getElementById('playerQualityBtn'),
       qualityLabel: document.getElementById('playerQualityLabel'),
       qualityPopup: document.getElementById('playerQualityPopup'),
+      statsPill: document.getElementById('playerStatsPill'),
+      speedBtn: document.getElementById('playerSpeedBtn'),
+      replayBtn: document.getElementById('playerReplayBtn'),
       aspectBtn: document.getElementById('playerAspectBtn'),
       pipBtn: document.getElementById('playerPipBtn'),
       castBtn: document.getElementById('playerCastBtn'),
@@ -116,6 +121,8 @@ const MedhatPlayer = {
     });
 
     e.aspectBtn.addEventListener('click', () => this.cycleAspect());
+    if (e.speedBtn) e.speedBtn.addEventListener('click', () => this.cycleSpeed());
+    if (e.replayBtn) e.replayBtn.addEventListener('click', () => this.replayLast10());
     e.pipBtn.addEventListener('click', () => this.togglePiP());
     e.castBtn.addEventListener('click', () => this.triggerCast());
     e.fsBtn.addEventListener('click', () => this.toggleFullscreen());
@@ -227,11 +234,14 @@ const MedhatPlayer = {
     this.renderZapList();
     this.syncFavUI();
     this.showControls();
+    this.startStatsLoop();
     this.loadServer(startSrv);
   },
 
   close() {
     this.isOpen = false;
+    clearInterval(this.statsTimer);
+    if (this.el.statsPill) this.el.statsPill.classList.add('hidden');
     this.destroyStream();
     this.el.overlay.classList.add('hidden');
     this.el.zapPanel.classList.add('hidden');
@@ -531,6 +541,57 @@ const MedhatPlayer = {
     this.el.video.className = mode.cls;
     this.el.aspectBtn.textContent = mode.label;
     window.showToast && window.showToast(`نسبة العرض: ${mode.label}`);
+  },
+
+  cycleSpeed() {
+    const speeds = [0.75, 1, 1.25, 1.5, 2];
+    this.speedIdx = (this.speedIdx + 1) % speeds.length;
+    const rate = speeds[this.speedIdx];
+    this.el.video.playbackRate = rate;
+    if (this.el.speedBtn) this.el.speedBtn.textContent = `${rate}x`;
+    window.showToast && window.showToast(`سرعة التشغيل: ${rate}x`);
+  },
+
+  replayLast10() {
+    const v = this.el.video;
+    try {
+      if (v.buffered && v.buffered.length > 0) {
+        const start = v.buffered.start(0);
+        const target = Math.max(start, v.currentTime - 10);
+        v.currentTime = target;
+        v.play().catch(() => {});
+        window.showToast && window.showToast('↺ تم الرجوع 10 ثواني للإعادة');
+      } else {
+        this.seekBy(-10);
+      }
+    } catch {}
+    this.showControls();
+  },
+
+  startStatsLoop() {
+    clearInterval(this.statsTimer);
+    const pill = this.el.statsPill;
+    if (!pill) return;
+    pill.classList.remove('hidden');
+    this.statsTimer = setInterval(() => {
+      if (!this.isOpen || !this.el.embed.classList.contains('hidden')) {
+        pill.classList.add('hidden');
+        return;
+      }
+      pill.classList.remove('hidden');
+      const v = this.el.video;
+      let bufSec = 0;
+      try {
+        for (let i = 0; i < v.buffered.length; i++) {
+          if (v.buffered.start(i) <= v.currentTime && v.buffered.end(i) >= v.currentTime) {
+            bufSec = Math.max(0, v.buffered.end(i) - v.currentTime);
+            break;
+          }
+        }
+      } catch {}
+      const bw = this.hls && this.hls.bandwidthEstimate ? (this.hls.bandwidthEstimate / 1e6).toFixed(1) : '';
+      pill.textContent = bw ? `⚡ ${bw} Mbps • بفر ${Math.round(bufSec)}ث` : `بفر ${Math.round(bufSec)}ث`;
+    }, 1500);
   },
 
   async togglePiP() {

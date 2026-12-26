@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=11">
+  <link rel="stylesheet" href="./styles.css?v=20">
 </head>
 <body>
   <!-- Splash Screen (Yacine TV style) -->
@@ -39,6 +39,12 @@
     <span>لا يوجد اتصال بالإنترنت — يتم عرض القنوات المحفوظة مؤقتاً</span>
   </div>
 
+  <!-- Admin Global Announcement Banner -->
+  <div id="announcementBanner" class="announce-banner hidden" role="status">
+    <span id="announcementText"></span>
+    <button id="announcementClose" class="icon-btn" style="width:26px;height:26px" aria-label="إخفاء">✕</button>
+  </div>
+
   <!-- Update Available Banner -->
   <div id="updateBanner" class="update-banner hidden" role="status">
     <span id="updateBannerText">🔔 يتوفر تحديث جديد للتطبيق!</span>
@@ -56,7 +62,7 @@
         <img src="./icons/icon.svg" alt="Medhat TV" class="drawer-logo">
         <div>
           <div class="drawer-title">Medhat <span>TV</span></div>
-          <div class="drawer-version">الإصدار 1.4.0 • مشغل مدمج</div>
+          <div class="drawer-version">الإصدار 2.0.0 • مشغل مدمج</div>
         </div>
       </div>
       <button id="drawerCloseBtn" class="icon-btn" aria-label="إغلاق القائمة">
@@ -72,6 +78,10 @@
       <button class="drawer-item" data-route="category/bein">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#a78bfa" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="10,8 16,12 10,16" fill="#a78bfa"/></svg>
         <span>beIN SPORTS فقط</span>
+      </button>
+      <button class="drawer-item" data-route="category/arabic_vod">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#eab308" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="2"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+        <span>أفلام ومسلسلات عربية</span>
       </button>
       <button class="drawer-item" data-route="matches">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
@@ -228,6 +238,7 @@
             <div class="player-title-row">
               <span class="live-pill"><span class="live-dot"></span> مباشر</span>
               <h2 id="playerTitle" class="player-title">اسم القناة</h2>
+              <span id="playerStatsPill" class="player-stats-pill hidden">⚡ —</span>
             </div>
             <div id="playerMeta" class="player-meta">الجودة: تلقائي • سيرفر 1</div>
           </div>
@@ -292,6 +303,8 @@
                 </button>
                 <div id="playerQualityPopup" class="quality-popup hidden"></div>
               </div>
+              <button id="playerSpeedBtn" class="p-chip-btn" title="سرعة التشغيل">1x</button>
+              <button id="playerReplayBtn" class="p-chip-btn" title="إعادة آخر 10 ثواني">↺ 10ث</button>
               <button id="playerAspectBtn" class="p-chip-btn" title="نسبة العرض">ملائمة</button>
               <button id="playerPipBtn" class="p-btn" title="صورة داخل صورة (PiP)" aria-label="صورة داخل صورة">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor"/></svg>
@@ -339,8 +352,8 @@
 
   <!-- HLS.js built-in player engine -->
   <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
-  <script src="./data.js?v=11"></script>
-  <script src="./player.js?v=11"></script>
-  <script src="./app.js?v=11"></script>
+  <script src="./data.js?v=20"></script>
+  <script src="./player.js?v=20"></script>
+  <script src="./app.js?v=20"></script>
 </body>
 </html>

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>لوحة تحكم الأدمن — Medhat TV</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=20">
+  <style>
+    .admin-wrap { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+    .admin-login { max-width: 420px; margin: 80px auto; text-align: center; }
+    .item-row { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; background:var(--bg-elev); border:1px solid var(--border); border-radius:10px; margin-bottom:8px; }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-start">
+      <a href="./index.html" class="icon-btn" title="العودة للتطبيق">→</a>
+      <h1 class="header-title">🛡️ لوحة تحكم <span>Medhat TV</span></h1>
+    </div>
+    <button id="logoutBtn" class="btn btn-secondary btn-sm hidden">تسجيل خروج</button>
+  </header>
+
+  <main class="admin-wrap">
+    <!-- Login Box -->
+    <div id="loginBox" class="panel-card admin-login">
+      <div style="font-size:2.4rem;margin-bottom:6px">🔐</div>
+      <h3>دخول الأدمن</h3>
+      <p>أدخل كلمة مرور الأدمن للتحكم في قنوات المباريات وإشعارات التحديثات والأفلام.</p>
+      <div class="form-grid">
+        <div class="field">
+          <input id="pinInput" type="password" dir="ltr" placeholder="Admin PIN" autocomplete="current-password">
+        </div>
+        <button id="loginBtn" class="btn btn-primary">دخول</button>
+        <div id="loginErr" style="color:#f87171;font-size:0.84rem"></div>
+      </div>
+    </div>
+
+    <!-- Admin Dashboard -->
+    <div id="dashboard" class="hidden">
+      <!-- 1) Announcement Banner -->
+      <div class="panel-card">
+        <h3>📢 رسالة / إعلان عام لكل المستخدمين</h3>
+        <p>تظهر كشريط علوي بمجرد فتح أي مستخدم للتطبيق.</p>
+        <div class="form-grid">
+          <label style="display:flex;align-items:center;gap:8px;font-weight:700">
+            <input type="checkbox" id="annEnabled"> تفعيل الإعلان
+          </label>
+          <div class="field"><input id="annText" type="text" placeholder="مثال: مباراة الأهلي اليوم الساعة 9 على beIN Sports 1!"></div>
+        </div>
+      </div>
+
+      <!-- 2) Push Update Notification -->
+      <div class="panel-card">
+        <h3>🚀 إشعار تحديث جديد للكل</h3>
+        <p>لما تزوّد <code>versionCode</code> عن الإصدار الحالي (200) هيظهر إشعار فوري لكل المستخدمين.</p>
+        <div class="form-grid cols-2">
+          <div class="field"><label>رقم الإصدار (text)</label><input id="updVer" type="text" dir="ltr" placeholder="2.1.0"></div>
+          <div class="field"><label>كود الإصدار (number)</label><input id="updCode" type="number" dir="ltr" placeholder="201"></div>
+        </div>
+        <div class="form-grid" style="margin-top:10px">
+          <div class="field"><label>عنوان الإشعار</label><input id="updTitle" type="text" placeholder="تحديث جديد متاح!"></div>
+          <div class="field"><label>التفاصيل / المميزات</label><textarea id="updNotes" placeholder="• ..."></textarea></div>
+          <div class="form-grid cols-2">
+            <div class="field"><label>رابط APK</label><input id="updApk" type="url" dir="ltr" placeholder="https://..."></div>
+            <div class="field"><label>رابط EXE</label><input id="updExe" type="url" dir="ltr" placeholder="https://..."></div>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;font-weight:700"><input type="checkbox" id="updForce"> تحديث إجباري (إخفاء زر "لاحقاً")</label>
+        </div>
+      </div>
+
+      <!-- 3) Pin exact beIN channel for today's REAL matches! -->
+      <div class="panel-card">
+        <h3>⚽ تثبيت أرقام قنوات beIN الحقيقية لمباريات اليوم (يظهر للكل فوراً!)</h3>
+        <p>الـ API المجاني مبيبعتش رقم قناة beIN العربية — اختار القناة الصح لكل ماتش من هنا واحفظ، وهتظهر صح لكل المستخدمين فوراً!</p>
+        <div id="adminMatchesList">جاري جلب مباريات اليوم...</div>
+      </div>
+
+      <!-- 4) Add Global Custom Live Channel -->
+      <div class="panel-card">
+        <h3>📺 إضافة قناة بث مباشر عامة (تظهر لكل المستخدمين)</h3>
+        <div class="form-grid cols-2">
+          <div class="field"><label>اسم القناة</label><input id="newChName" type="text" placeholder="ON Time Sports 1"></div>
+          <div class="field"><label>القسم</label>
+            <select id="newChCat">
+              <option value="sports">الرياضة</option>
+              <option value="bein">beIN SPORTS</option>
+              <option value="movies">الأفلام والمسلسلات</option>
+              <option value="kids">الأطفال</option>
+              <option value="arabic">القنوات العربية</option>
+              <option value="egypt">القنوات المصرية</option>
+              <option value="news">الأخبار</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-grid" style="margin-top:8px">
+          <div class="field"><label>رابط البث (HLS/MP4/YouTube)</label><input id="newChUrl" type="url" dir="ltr" placeholder="https://.../index.m3u8"></div>
+          <div><button id="addChBtn" class="btn btn-secondary btn-sm">+ إضافة للقائمة</button></div>
+        </div>
+        <div id="adminChList" style="margin-top:12px"></div>
+      </div>
+
+      <!-- 5) Add Arabic Movies / Series (VOD) -->
+      <div class="panel-card">
+        <h3>🎞️ إضافة فيلم أو مسلسل عربي (قسم أفلام ومسلسلات عربية)</h3>
+        <div class="form-grid cols-2">
+          <div class="field"><label>اسم الفيلم / المسلسل</label><input id="newVodTitle" type="text" placeholder="فيلم ..."></div>
+          <div class="field"><label>السنة / النوع</label><input id="newVodType" type="text" placeholder="كوميدي • 2020"></div>
+        </div>
+        <div class="form-grid cols-2" style="margin-top:8px">
+          <div class="field"><label>رابط البوستر (اختياري)</label><input id="newVodPoster" type="url" dir="ltr" placeholder="https://.../poster.jpg"></div>
+          <div class="field"><label>رابط الفيديو (MP4/HLS/YouTube)</label><input id="newVodUrl" type="url" dir="ltr" placeholder="https://.../movie.mp4"></div>
+        </div>
+        <div style="margin-top:8px"><button id="addVodBtn" class="btn btn-secondary btn-sm">+ إضافة فيلم/مسلسل</button></div>
+        <div id="adminVodList" style="margin-top:12px"></div>
+      </div>
+
+      <!-- Save All -->
+      <div style="position:sticky;bottom:16px;text-align:center;z-index:20">
+        <button id="saveAllBtn" class="btn btn-primary" style="padding:14px 36px;font-size:1.05rem;box-shadow:0 12px 32px rgba(229,9,20,0.5)">💾 حفظ ونشر التغييرات لكل المستخدمين</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script>
+    const API = 'https://medhat-tv-proxy.medhat-faa2.workers.dev';
+    const LEAGUES = ['uefa.champions','eng.1','esp.1','ita.1','ger.1','fra.1','egy.1','ksa.1','uefa.europa'];
+    const BEIN_OPTIONS = ['', 'beIN Sports 1', 'beIN Sports 2', 'beIN Sports 3', 'beIN Sports 4', 'beIN Sports 5', 'beIN Sports 6', 'beIN Sports 7', 'beIN Sports 8', 'beIN Sports 9', 'beIN Sports Xtra 1', 'beIN Sports Xtra 2', 'beIN Sports News'];
+
+    let token = sessionStorage.getItem('mtv_admin_pin') || '';
+    let cfg = { matchPins: {}, customChannels: [], vodItems: [], announcement: null, updateInfo: null };
+
+    function toast(msg, type = 'info') {
+      const el = document.createElement('div');
+      el.className = 'toast ' + type;
+      el.textContent = msg;
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    async function tryLogin(pin) {
+      const res = await fetch(`${API}/admin/verify`, { method: 'POST', headers: { Authorization: `Bearer ${pin}` } });
+      if (!res.ok) throw new Error('كلمة المرور غير صحيحة');
+      token = pin;
+      sessionStorage.setItem('mtv_admin_pin', pin);
+      document.getElementById('loginBox').classList.add('hidden');
+      document.getElementById('dashboard').classList.remove('hidden');
+      document.getElementById('logoutBtn').classList.remove('hidden');
+      await loadConfig();
+      await loadTodayMatches();
+    }
+
+    async function loadConfig() {
+      const res = await fetch(`${API}/admin/config?t=${Date.now()}`, { cache: 'no-store' });
+      cfg = Object.assign({ matchPins: {}, customChannels: [], vodItems: [], announcement: null, updateInfo: null }, await res.json());
+      document.getElementById('annEnabled').checked = Boolean(cfg.announcement && cfg.announcement.enabled);
+      document.getElementById('annText').value = (cfg.announcement && cfg.announcement.text) || '';
+      const u = cfg.updateInfo || {};
+      document.getElementById('updVer').value = u.version || '';
+      document.getElementById('updCode').value = u.versionCode || '';
+      document.getElementById('updTitle').value = u.title || '';
+      document.getElementById('updNotes').value = u.notes || '';
+      document.getElementById('updApk').value = u.apkUrl || '';
+      document.getElementById('updExe').value = u.exeUrl || '';
+      document.getElementById('updForce').checked = Boolean(u.force);
+      renderChList();
+      renderVodList();
+    }
+
+    async function loadTodayMatches() {
+      const d = new Date();
+      const today = `${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+      const list = [];
+      await Promise.allSettled(LEAGUES.map(async (lg) => {
+        const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${lg}/scoreboard?dates=${today}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        (data.events || []).forEach((ev) => list.push(ev));
+      }));
+      const box = document.getElementById('adminMatchesList');
+      if (!list.length) { box.innerHTML = '<p style="color:var(--text-muted)">لا توجد مباريات مجدولة اليوم.</p>'; return; }
+      box.innerHTML = list.map((ev) => {
+        const id = `espn_${ev.id}`;
+        const cur = (cfg.matchPins && cfg.matchPins[id]) || '';
+        return `<div class="item-row">
+          <div><strong>${esc(ev.shortName || ev.name)}</strong><div style="font-size:0.74rem;color:var(--text-muted)">${esc((ev.status && ev.status.type && ev.status.type.shortDetail) || '')}</div></div>
+          <select data-pin-id="${esc(id)}" style="background:var(--surface);border:1px solid var(--border-strong);border-radius:8px;padding:6px 10px">
+            ${BEIN_OPTIONS.map((o) => `<option value="${esc(o)}" ${o === cur ? 'selected' : ''}>${o || '— تلقائي —'}</option>`).join('')}
+          </select>
+        </div>`;
+      }).join('');
+      box.querySelectorAll('[data-pin-id]').forEach((sel) => {
+        sel.addEventListener('change', () => {
+          if (sel.value) cfg.matchPins[sel.dataset.pinId] = sel.value;
+          else delete cfg.matchPins[sel.dataset.pinId];
+        });
+      });
+    }
+
+    function renderChList() {
+      const box = document.getElementById('adminChList');
+      box.innerHTML = (cfg.customChannels || []).map((c, i) => `
+        <div class="item-row">
+          <div><strong>${esc(c.name)}</strong> <span class="section-count">${esc(c.category)}</span></div>
+          <button class="btn btn-danger btn-sm" onclick="cfg.customChannels.splice(${i},1);renderChList()">حذف</button>
+        </div>`).join('');
+    }
+
+    function renderVodList() {
+      const box = document.getElementById('adminVodList');
+      box.innerHTML = (cfg.vodItems || []).map((v, i) => `
+        <div class="item-row">
+          <div><strong>${esc(v.title)}</strong> <span class="section-count">${esc(v.type || '')}</span></div>
+          <button class="btn btn-danger btn-sm" onclick="cfg.vodItems.splice(${i},1);renderVodList()">حذف</button>
+        </div>`).join('');
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+      try { await tryLogin(document.getElementById('pinInput').value.trim()); }
+      catch (e) { document.getElementById('loginErr').textContent = e.message; }
+    });
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      sessionStorage.removeItem('mtv_admin_pin');
+      location.reload();
+    });
+    document.getElementById('addChBtn').addEventListener('click', () => {
+      const name = document.getElementById('newChName').value.trim();
+      const url = document.getElementById('newChUrl').value.trim();
+      const category = document.getElementById('newChCat').value;
+      if (!name || !/^https?:\/\//i.test(url)) return toast('أدخل الاسم والرابط الصحيح', 'error');
+      cfg.customChannels.unshift({ id: `adm_${Date.now()}`, name, category, isLive: true, isArabic: true, sourceId: 'admin', servers: [{ label: 'سيرفر 1', url }] });
+      document.getElementById('newChName').value = '';
+      document.getElementById('newChUrl').value = '';
+      renderChList();
+    });
+    document.getElementById('addVodBtn').addEventListener('click', () => {
+      const title = document.getElementById('newVodTitle').value.trim();
+      const type = document.getElementById('newVodType').value.trim() || 'فيلم عربي';
+      const poster = document.getElementById('newVodPoster').value.trim();
+      const url = document.getElementById('newVodUrl').value.trim();
+      if (!title || !/^https?:\/\//i.test(url)) return toast('أدخل الاسم ورابط الفيديو', 'error');
+      cfg.vodItems.unshift({ id: `avod_${Date.now()}`, title, type, poster, url });
+      document.getElementById('newVodTitle').value = '';
+      document.getElementById('newVodType').value = '';
+      document.getElementById('newVodPoster').value = '';
+      document.getElementById('newVodUrl').value = '';
+      renderVodList();
+    });
+    document.getElementById('saveAllBtn').addEventListener('click', async () => {
+      const annText = document.getElementById('annText').value.trim();
+      cfg.announcement = { enabled: document.getElementById('annEnabled').checked && Boolean(annText), text: annText };
+      const updCode = Number(document.getElementById('updCode').value || 0);
+      cfg.updateInfo = updCode > 0 ? {
+        version: document.getElementById('updVer').value.trim() || String(updCode),
+        versionCode: updCode,
+        title: document.getElementById('updTitle').value.trim() || 'تحديث جديد متاح!',
+        notes: document.getElementById('updNotes').value.trim(),
+        apkUrl: document.getElementById('updApk').value.trim(),
+        exeUrl: document.getElementById('updExe').value.trim(),
+        force: document.getElementById('updForce').checked
+      } : null;
+
+      try {
+        const res = await fetch(`${API}/admin/config`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify(cfg)
+        });
+        if (!res.ok) throw new Error('فشل الحفظ — تأكد من الصلاحية');
+        toast('✅ تم الحفظ والنشر فوراً لكل المستخدمين!', 'success');
+      } catch (e) { toast(e.message, 'error'); }
+    });
+
+    if (token) tryLogin(token).catch(() => sessionStorage.removeItem('mtv_admin_pin'));
+  </script>
+</body>
+</html>

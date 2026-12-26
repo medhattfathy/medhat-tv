@@ -66,11 +66,15 @@ const App = {
     this.parseHashRoute();
     this.renderCurrentRoute();
 
-    // Background-warm real public playlists + REAL today's live matches
+    // Background-warm real public playlists + Arab feeds + REAL today's live matches + Admin config
     this.warmPublicPlaylists();
 
     // Auto-check for app updates every time the user opens Medhat TV
     setTimeout(() => this.checkForUpdates(false), 1800);
+
+    // 1-second live countdown & 10-minute match reminder loop
+    this.firedReminders = new Set();
+    setInterval(() => this.tickCountdownsAndReminders(), 1000);
 
     // Auto-refresh live match scores every 60s when online
     setInterval(() => {
@@ -103,17 +107,66 @@ const App = {
     if (!navigator.onLine) return;
     try {
       await Promise.allSettled([
+        DataStore.fetchAdminConfig().then((cfg) => this.applyRemoteAdminExtras(cfg)),
         DataStore.fetchCategoryPlaylist('sports', false),
         DataStore.fetchCategoryPlaylist('arabic', false),
         DataStore.fetchCategoryPlaylist('egypt', false),
+        DataStore.fetchCategoryPlaylist('movies', false),
+        DataStore.fetchCategoryPlaylist('kids', false),
         DataStore.fetchRealMatches(false)
       ]);
+      DataStore.fetchExtraArabicFeeds(false).then(() => {
+        this.updateDrawerStats();
+        if (this.route === 'category' || this.route === 'live') this.renderCurrentRoute();
+      }).catch(() => {});
       this.updateLiveMatchBadge();
       this.updateDrawerStats();
       if (this.route === 'live' || this.route === 'category' || this.route === 'matches') {
         this.renderCurrentRoute();
       }
     } catch {}
+  },
+
+  applyRemoteAdminExtras(cfg) {
+    if (!cfg) return;
+    const ab = document.getElementById('announcementBanner');
+    const at = document.getElementById('announcementText');
+    if (ab && at && cfg.announcement && cfg.announcement.enabled && cfg.announcement.text) {
+      at.textContent = cfg.announcement.text;
+      ab.classList.remove('hidden');
+    } else if (ab) {
+      ab.classList.add('hidden');
+    }
+    if (cfg.updateInfo && Number(cfg.updateInfo.versionCode || 0) > APP_VERSION_CODE) {
+      this.pendingUpdateInfo = cfg.updateInfo;
+      const banner = document.getElementById('updateBanner');
+      const txt = document.getElementById('updateBannerText');
+      if (banner && txt) {
+        txt.textContent = '🔔 يتوفر تحديث جديد v' + (cfg.updateInfo.version || cfg.updateInfo.versionCode) + ' — حدّث الآن!';
+        banner.classList.remove('hidden');
+      }
+      this.showUpdateModal(cfg.updateInfo);
+    }
+  },
+
+  tickCountdownsAndReminders() {
+    document.querySelectorAll('[data-countdown-ms]').forEach((el) => {
+      const ms = Number(el.dataset.countdownMs || 0);
+      if (ms > 0) el.textContent = '⏳ ' + formatCountdown(ms);
+    });
+    const now = Date.now();
+    for (const m of DataStore.matches) {
+      if (!DataStore.hasReminder(m.id) || this.firedReminders.has(m.id)) continue;
+      const diffMin = (m.kickoffMs - now) / 60000;
+      if (diffMin <= 10 && diffMin > -5) {
+        this.firedReminders.add(m.id);
+        const msg = '⚽ المباراة ستبدأ قريباً: ' + m.home.name + ' × ' + m.away.name + ' (' + m.time + ')';
+        showToast(msg, 'success');
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try { new Notification('Medhat TV — تنبيه مباراة', { body: msg, icon: './icons/icon-192.png' }); } catch {}
+        }
+      }
+    }
   },
 
   bindGlobalEvents() {
@@ -203,6 +256,12 @@ const App = {
     if (ubClose) {
       ubClose.addEventListener('click', () => {
         document.getElementById('updateBanner').classList.add('hidden');
+      });
+    }
+    const abClose = document.getElementById('announcementClose');
+    if (abClose) {
+      abClose.addEventListener('click', () => {
+        document.getElementById('announcementBanner').classList.add('hidden');
       });
     }
 
@@ -407,6 +466,8 @@ const App = {
       ? `<img src="${escapeHtml(ch.logo)}" alt="${escapeHtml(ch.name)}" loading="lazy" onerror="this.parentElement.innerHTML='<div class=&quot;ch-monogram&quot;>${monogram}</div>'">`
       : `<div class="ch-monogram">${monogram}</div>`;
     const srvCount = ch.servers ? ch.servers.length : 1;
+    const isAr = isArabicChannel(ch);
+    const health = DataStore.getChannelHealth(ch);
     const badgeHtml = orderNum !== null
       ? `<span class="ch-order-badge">#${orderNum}</span>`
       : (ch.isLive ? '<span class="ch-live-tag">LIVE</span>' : '');
@@ -414,6 +475,8 @@ const App = {
     return `
       <div class="channel-card ${extraClass}" data-ch-id="${escapeHtml(ch.id)}" tabindex="0" role="button" aria-label="تشغيل ${escapeHtml(ch.name)}">
         ${badgeHtml}
+        ${isAr ? '<span class="ar-badge">عربي</span>' : ''}
+        ${health ? `<span class="health-dot ${health}" title="${health === 'ok' ? 'القناة شغالة' : 'متوقفة مؤقتاً'}"></span>` : ''}
         <button class="ch-fav-btn ${isFav ? 'active' : ''}" data-fav-id="${escapeHtml(ch.id)}" title="${isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}" aria-label="مفضلة">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
             <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
@@ -468,7 +531,7 @@ const App = {
         ? `قادمة`
         : `انتهت`;
     const centerHtml = isUpcoming
-      ? `<div class="match-time">${escapeHtml(m.time || '--:--')}</div>`
+      ? `<div class="match-time">${escapeHtml(m.time || '--:--')}</div>${m.kickoffMs > Date.now() ? `<div class="countdown-text" data-countdown-ms="${m.kickoffMs}">⏳ ${formatCountdown(m.kickoffMs)}</div>` : ''}`
       : `<div class="match-score">${escapeHtml(m.scoreAway ?? 0)} - ${escapeHtml(m.scoreHome ?? 0)}</div>`;
 
     const crestStyle = (team) =>
@@ -482,6 +545,7 @@ const App = {
     };
 
     const pinnedCh = DataStore.getPinnedChannel(m.id);
+    const hasRem = DataStore.hasReminder(m.id);
     const matchedCh = !m.streamUrl ? (pinnedCh || findChannelForMatch(m)) : null;
     const footerRight = m.streamUrl
       ? `<span class="match-avail-badge">▶ رابط مخصص</span>`
@@ -493,8 +557,9 @@ const App = {
       <div class="match-card ${isLive ? 'live' : ''} ${extraClass}" data-match-id="${escapeHtml(m.id)}" tabindex="0" role="button">
         <div class="match-league">
           <span>🏆 ${escapeHtml(m.league || 'مباراة')}</span>
-          <span style="display:inline-flex;align-items:center;gap:6px">
-            ${isLive ? escapeHtml(m.time || '') : ''}
+          <span style="display:inline-flex;align-items:center;gap:5px">
+            ${isUpcoming ? `<button class="match-mini-btn ${hasRem ? 'active' : ''}" data-remind-match="${escapeHtml(m.id)}" title="تنبيه قبل الماتش بـ 10 دقائق">${hasRem ? '🔔' : '🔕'}</button>` : ''}
+            ${m.isReal ? `<button class="match-mini-btn" data-stats-match="${escapeHtml(m.id)}" title="تفاصيل وإحصائيات الماتش">📊</button>` : ''}
             <button class="match-pick-btn" data-pick-match="${escapeHtml(m.id)}" title="تغيير القناة">${pinnedCh ? 'تغيير' : 'قناة'}</button>
           </span>
         </div>
@@ -524,14 +589,74 @@ const App = {
       card.addEventListener('click', (ev) => {
         const match = DataStore.matches.find((m) => m.id === card.dataset.matchId);
         if (!match) return;
-        if (ev.target.closest('.match-pick-btn')) {
+        if (ev.target.closest('[data-pick-match]')) {
           ev.stopPropagation();
           this.openMatchChannelPicker(match);
+          return;
+        }
+        if (ev.target.closest('[data-remind-match]')) {
+          ev.stopPropagation();
+          const on = DataStore.toggleReminder(match.id);
+          if (on && 'Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission().catch(() => {});
+          }
+          const btn = ev.target.closest('[data-remind-match]');
+          btn.classList.toggle('active', on);
+          btn.textContent = on ? '🔔' : '🔕';
+          showToast(on ? '🔔 سننبهك قبل المباراة بـ 10 دقائق!' : 'تم إلغاء التنبيه', on ? 'success' : 'info');
+          return;
+        }
+        if (ev.target.closest('[data-stats-match]')) {
+          ev.stopPropagation();
+          this.openMatchDetailsModal(match);
           return;
         }
         this.playMatch(match);
       });
     });
+  },
+
+  async openMatchDetailsModal(match) {
+    this.openModal(
+      match.home.name + ' × ' + match.away.name,
+      '<div style="text-align:center;padding:24px"><div class="spinner" style="margin:0 auto 10px"></div><p>جاري جلب الإحصائيات والهدافين والتشكيل...</p></div>'
+    );
+    try {
+      const data = await DataStore.fetchMatchSummary(match);
+      const body = document.getElementById('modalBody');
+      if (!data) { body.innerHTML = '<p>لا توجد تفاصيل متاحة الآن.</p>'; return; }
+      const events = (data.keyEvents || []).slice(0, 14).map((e) => {
+        const typeTxt = (e.type && e.type.text) || '';
+        const icon = /goal/i.test(typeTxt) ? '⚽' : /red/i.test(typeTxt) ? '🟥' : /yellow/i.test(typeTxt) ? '🟨' : '•';
+        const min = (e.clock && e.clock.displayValue) || '';
+        const player = (e.participants && e.participants[0] && e.participants[0].athlete && e.participants[0].athlete.displayName) || e.text || '';
+        return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border);font-size:0.82rem"><span>' + icon + ' ' + escapeHtml(player) + '</span><strong>' + escapeHtml(min) + '</strong></div>';
+      }).join('');
+      const teams = (data.boxscore && data.boxscore.teams) || [];
+      let statsHtml = '';
+      if (teams.length === 2) {
+        const hStats = teams[0].statistics || [];
+        const aStats = teams[1].statistics || [];
+        const wanted = ['possessionPct', 'totalShots', 'shotsOnTarget', 'wonCorners', 'foulsCommitted', 'yellowCards'];
+        const labels = { possessionPct: 'الاستحواذ %', totalShots: 'التسديدات', shotsOnTarget: 'على المرمى', wonCorners: 'الركنيات', foulsCommitted: 'الأخطاء', yellowCards: 'الإنذارات' };
+        statsHtml = wanted.map((key) => {
+          const hs = hStats.find((x) => x.name === key);
+          const as = aStats.find((x) => x.name === key);
+          if (!hs || !as) return '';
+          const hv = parseFloat(hs.displayValue) || 0;
+          const av = parseFloat(as.displayValue) || 0;
+          const sum = hv + av || 1;
+          return '<div class="stat-row"><span class="stat-val">' + escapeHtml(hs.displayValue) + '</span><div><div class="stat-label">' + labels[key] + '</div><div class="stat-bar-wrap"><div class="stat-bar-home" style="width:' + ((hv/sum)*100) + '%"></div><div class="stat-bar-away" style="width:' + ((av/sum)*100) + '%"></div></div></div><span class="stat-val">' + escapeHtml(as.displayValue) + '</span></div>';
+        }).join('');
+      }
+      const rosters = data.rosters || [];
+      const lineupsHtml = rosters.length === 2
+        ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:0.78rem">' + rosters.map((r) => '<div><strong style="color:#c4b5fd">' + escapeHtml((r.team && r.team.displayName) || '') + '</strong>' + (r.roster || []).filter((p) => p.starter).slice(0, 11).map((p) => '<div style="padding:2px 0;color:var(--text-muted)">• ' + escapeHtml((p.athlete && p.athlete.displayName) || '') + '</div>').join('') + '</div>').join('') + '</div>'
+        : '';
+      body.innerHTML = '<div style="text-align:center;margin-bottom:12px"><div style="font-size:0.8rem;color:var(--text-muted)">🏆 ' + escapeHtml(match.league) + ' • ' + escapeHtml(match.time) + '</div><div style="font-size:1.35rem;font-weight:800;margin:4px 0;direction:ltr">' + (match.status === 'upcoming' ? 'VS' : ((match.scoreAway ?? 0) + ' - ' + (match.scoreHome ?? 0))) + '</div></div>' + (events ? '<h4 style="margin:10px 0 6px;font-size:0.9rem">أحداث المباراة</h4>' + events : '') + (statsHtml ? '<h4 style="margin:14px 0 8px;font-size:0.9rem">الإحصائيات</h4>' + statsHtml : '') + (lineupsHtml ? '<h4 style="margin:14px 0 8px;font-size:0.9rem">التشكيل الأساسي</h4>' + lineupsHtml : '') + ((!events && !statsHtml && !lineupsHtml) ? '<p style="text-align:center;color:var(--text-muted)">التفاصيل والتشكيل ستظهر قبل بداية المباراة مباشرة.</p>' : '');
+    } catch {
+      document.getElementById('modalBody').innerHTML = '<p style="text-align:center;color:var(--text-muted)">تعذّر جلب تفاصيل المباراة حالياً.</p>';
+    }
   },
 
   playMatch(match) {
@@ -737,15 +862,38 @@ const App = {
     });
   },
 
-  // ---------------- VIEW: Category Channels ----------------
+  // ---------------- VIEW: Category Channels & Arabic VOD ----------------
   async renderCategoryView(main, catId) {
     const cat = DataStore.getCategoryById(catId);
+
+    if (catId === 'arabic_vod') {
+      const items = DataStore.getVodItems();
+      main.innerHTML = '<div class="section-head" style="margin-top:4px"><h2>🎞️ أفلام ومسلسلات عربية <span class="section-count">' + items.length + '</span></h2><button class="btn btn-secondary btn-sm" id="vodSearchArchiveBtn">بحث في Archive.org</button></div>' +
+        '<div class="info-note" style="background:rgba(234,179,8,0.1);border-color:rgba(234,179,8,0.32);color:#fef08a"><span style="flex-shrink:0">🎞️</span><span>أفلام عربية كلاسيكية مفتوحة من <strong>Archive.org</strong> + أي أفلام أو مسلسلات يضيفها الأدمن من لوحة التحكم (MP4 / YouTube / HLS).</span></div>' +
+        '<div class="vod-grid" id="vodGrid">' + items.map((v, i) => '<div class="vod-card" data-vod-idx="' + i + '" tabindex="0" role="button"><div class="vod-poster">' + (v.poster ? '<img src="' + escapeHtml(v.poster) + '" alt="' + escapeHtml(v.title) + '" loading="lazy" onerror="this.remove()">' : '') + (v.year ? '<span class="vod-year">' + escapeHtml(v.year) + '</span>' : '') + '</div><div class="vod-info"><div class="vod-title">' + escapeHtml(v.title) + '</div><div class="vod-type">' + escapeHtml(v.type || 'فيلم / مسلسل') + '</div></div></div>').join('') + '</div>';
+      main.querySelectorAll('.vod-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          const v = items[Number(card.dataset.vodIdx)];
+          if (v) MedhatPlayer.open({ id: v.id || ('vod_' + Date.now()), name: v.title, group: v.type || 'أفلام عربية', isLive: false, servers: [{ label: 'تشغيل مباشر (HD)', url: v.url }] });
+        });
+      });
+      document.getElementById('vodSearchArchiveBtn').addEventListener('click', () => this.openVodSearchModal());
+      return;
+    }
+
     let channels = DataStore.getChannelsByCategory(catId);
+    if (DataStore.settings.hideDeadChannels) {
+      channels = channels.filter((c) => DataStore.getChannelHealth(c) !== 'bad');
+    }
 
     main.innerHTML = `
-      <div class="section-head" style="margin-top:4px">
+      <div class="section-head" style="margin-top:4px;flex-wrap:wrap">
         <h2>${escapeHtml(cat.icon)} ${escapeHtml(cat.name)} <span class="section-count" id="catChCount">${channels.length} قناة</span></h2>
-        ${cat.sourceUrl ? `<button class="btn btn-secondary btn-sm" id="catReloadBtn">تحديث من المصدر</button>` : `<button class="btn btn-primary btn-sm" id="catAddBtn">+ إضافة قناة</button>`}
+        <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+          ${channels.length ? `<button class="btn btn-secondary btn-sm" id="catHealthBtn">🔍 فحص القنوات</button>` : ''}
+          <label class="btn btn-secondary btn-sm" style="cursor:pointer;gap:5px"><input type="checkbox" id="hideDeadToggle" ${DataStore.settings.hideDeadChannels ? 'checked' : ''} style="accent-color:#10b981"> إخفاء الواقفة</label>
+          ${cat.sourceUrl ? `<button class="btn btn-secondary btn-sm" id="catReloadBtn">تحديث</button>` : `<button class="btn btn-primary btn-sm" id="catAddBtn">+ إضافة</button>`}
+        </div>
       </div>
       ${cat.id === 'bein'
         ? `<div class="info-note" style="background:rgba(124,58,237,0.12);border-color:rgba(124,58,237,0.35);color:#ddd6fe"><span style="flex-shrink:0">🟣</span><span>مرتبة <strong>العربي الأول</strong> ثم قائمة عمودية بالترتيب (<strong>1</strong> وتحتها <strong>2</strong> وتحتها <strong>3</strong>...). أي قائمة M3U تستوردها فيها قنوات beIN هتتجمع وتترتب هنا تلقائياً.</span></div>`
@@ -805,6 +953,30 @@ const App = {
       </div>
     `;
 
+    const hideToggle = document.getElementById('hideDeadToggle');
+    if (hideToggle) {
+      hideToggle.addEventListener('change', (ev) => {
+        DataStore.settings.hideDeadChannels = ev.target.checked;
+        DataStore.saveSettings();
+        this.renderCategoryView(main, catId);
+      });
+    }
+    const healthBtn = document.getElementById('catHealthBtn');
+    if (healthBtn) {
+      healthBtn.addEventListener('click', async () => {
+        healthBtn.disabled = true;
+        const subset = channels.slice(0, 24);
+        let okCount = 0;
+        for (let i = 0; i < subset.length; i += 4) {
+          healthBtn.textContent = 'فحص ' + Math.min(i + 4, subset.length) + '/' + subset.length + '...';
+          const batch = subset.slice(i, i + 4);
+          const res = await Promise.all(batch.map((c) => DataStore.checkChannelHealth(c)));
+          okCount += res.filter(Boolean).length;
+        }
+        showToast('تم الفحص: ' + okCount + ' شغالة من ' + subset.length + ' ✅', 'success');
+        this.renderCategoryView(main, catId);
+      });
+    }
     const reloadBtn = document.getElementById('catReloadBtn');
     if (reloadBtn) {
       reloadBtn.addEventListener('click', async () => {
@@ -1239,7 +1411,7 @@ const App = {
     });
   },
 
-  // ---------------- VIEW: Settings ----------------
+  // ---------------- VIEW: Settings (Clean Consumer Settings Only) ----------------
   renderSettingsView(main) {
     const s = DataStore.settings;
     main.innerHTML = `
@@ -1248,11 +1420,11 @@ const App = {
       </div>
 
       <div class="panel-card">
-        <h3>المظهر والمشغل المدمج</h3>
+        <h3>المظهر والمشغل</h3>
         <div class="setting-row">
           <div>
             <div class="setting-title">الوضع الليلي الأسود</div>
-            <div class="setting-desc">تصميم مريح للعين مشابه لتطبيق Yacine TV Black</div>
+            <div class="setting-desc">تصميم مريح للعين على الموبايل والكمبيوتر والشاشة</div>
           </div>
           <label class="switch">
             <input type="checkbox" id="setDarkTheme" ${s.theme === 'dark' ? 'checked' : ''}>
@@ -1279,54 +1451,32 @@ const App = {
             <span class="slider"></span>
           </label>
         </div>
-      </div>
-
-      <div class="panel-card">
-        <h3>🌐 تشغيل قنوات http:// داخل المتصفح (HTTPS Proxy)</h3>
-        <p>متصفحات Chrome وSafari وLG بتحظر روابط <code>http://</code> جوه صفحات <code>https://</code>. ارفع ملف <code>cloudflare-worker.js</code> مجاناً على <strong>Cloudflare Workers</strong> والصق رابط الـ Worker هنا لتشتغل كل قنوات <strong>beIN ومصر</strong> على أي متصفح!</p>
-        <div class="form-grid">
-          <div class="field">
-            <label for="proxyUrlInput">رابط HTTPS Proxy (اختياري)</label>
-            <input id="proxyUrlInput" type="url" dir="ltr" placeholder="https://medhat-proxy.YOURNAME.workers.dev/?url=" value="${escapeHtml(s.httpsProxyUrl || '')}">
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px">
-            <button class="btn btn-primary" id="saveProxyBtn">حفظ الـ Proxy</button>
-            <a href="./cloudflare-worker.js" target="_blank" class="btn btn-secondary" style="text-decoration:none">فتح كود cloudflare-worker.js</a>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel-card">
-        <h3>🔔 نظام إشعارات التحديثات التلقائية (الإصدار الحالي v${escapeHtml(APP_VERSION)})</h3>
-        <p>ارفع ملف <code>version.json</code> (موجود في مشروعك) على رابط عام أو GitHub Raw، وأول ما تغيّر <code>versionCode</code> لرقم أعلى أي مستخدم يفتح التطبيق هيظهرله إشعار فوري بالتحديث.</p>
-        <div class="form-grid">
-          <div class="field">
-            <label for="updateUrlInput">رابط ملف version.json</label>
-            <input id="updateUrlInput" type="url" dir="ltr" placeholder="https://example.com/version.json" value="${escapeHtml(s.updateUrl || '')}">
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px">
-            <button class="btn btn-primary" id="saveCheckUpdateBtn">حفظ والتحقق الآن</button>
-            <button class="btn btn-secondary" id="previewUpdateBtn">معاينة إشعار التحديث</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="panel-card">
-        <h3>ربط API خارجي مخصص (JSON)</h3>
-        <p>إذا كان لديك سيرفر أو ملف JSON يعيد <code>{"channels":[...], "matches":[...]}</code> يمكنك ربطه هنا لمزامنة قنواتك ومبارياتك بضغطة واحدة.</p>
-        <div class="form-grid">
-          <div class="field">
-            <input id="apiUrlInput" type="url" dir="ltr" placeholder="https://example.com/api/feed.json" value="${escapeHtml(s.apiUrl || '')}">
-          </div>
+        <div class="setting-row">
           <div>
-            <button class="btn btn-primary" id="syncApiBtn">مزامنة الآن</button>
+            <div class="setting-title">إخفاء القنوات الواقفة تلقائياً</div>
+            <div class="setting-desc">يخفي القنوات التي ثبت أنها لا تعمل عند فحصها</div>
           </div>
+          <label class="switch">
+            <input type="checkbox" id="setHideDead" ${s.hideDeadChannels ? 'checked' : ''}>
+            <span class="slider"></span>
+          </label>
         </div>
       </div>
 
       <div class="panel-card">
-        <h3>النسخ الاحتياطي والبيانات</h3>
-        <p>احفظ المفضلة وقوائمك المخصصة ومبارياتك كملف JSON أو استرجعها لاحقاً.</p>
+        <h3>التحديثات</h3>
+        <div class="setting-row" style="border:none;padding-top:4px">
+          <div>
+            <div class="setting-title">الإصدار الحالي: v${escapeHtml(APP_VERSION)}</div>
+            <div class="setting-desc">يتحقق التطبيق تلقائياً من وجود أي إصدار جديد عند الفتح</div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="checkUpdateBtn">التحقق الآن</button>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>المفضلة والبيانات</h3>
+        <p>احفظ قنواتك المفضلة وقوائمك المخصصة كنسخة احتياطية أو امسح الكاش المؤقت لتحديث القنوات.</p>
         <div style="display:flex;flex-wrap:wrap;gap:10px">
           <button class="btn btn-secondary" id="exportBackupBtn">تصدير نسخة احتياطية</button>
           <label class="btn btn-secondary" style="cursor:pointer">
@@ -1339,7 +1489,7 @@ const App = {
 
       <div class="panel-card">
         <h3>عن Medhat TV</h3>
-        <p style="margin-bottom:0">الإصدار <strong>v${escapeHtml(APP_VERSION)}</strong> — تطبيق بث مباشر ومباريات بمشغل فيديو مدمج يدعم <strong>HLS (.m3u8)</strong> و<strong>MP4</strong> وروابط <strong>YouTube</strong> بدون الحاجة لتحميل أي مشغل خارجي. يعمل على الموبايل والكمبيوتر والشاشات الذكية مع دعم لوحة المفاتيح والريموت.<br><strong style="color:var(--text)">© 2027 Medhat Fathy • جميع الحقوق محفوظة</strong></p>
+        <p style="margin-bottom:0">الإصدار <strong>v${escapeHtml(APP_VERSION)}</strong> — تطبيق بث مباشر ومباريات وأفلام عربية بمشغل فيديو مدمج بدون برامج خارجية.<br><strong style="color:var(--text)">© 2027 Medhat Fathy • جميع الحقوق محفوظة</strong></p>
       </div>
     `;
 
@@ -1361,53 +1511,14 @@ const App = {
       showToast(ev.target.checked ? 'تم تفعيل تفضيل جودة 480p لتوفير النت' : 'تم العودة للجودة التلقائية');
     });
 
-    document.getElementById('saveProxyBtn').addEventListener('click', () => {
-      const val = document.getElementById('proxyUrlInput').value.trim();
-      if (val && !/^https:\/\//i.test(val)) {
-        showToast('يجب أن يبدأ رابط الـ Proxy بـ https://', 'error');
-        return;
-      }
-      DataStore.settings.httpsProxyUrl = val;
+    document.getElementById('setHideDead').addEventListener('change', (ev) => {
+      DataStore.settings.hideDeadChannels = ev.target.checked;
       DataStore.saveSettings();
-      showToast(val ? 'تم حفظ HTTPS Proxy — كل قنوات http:// هتشتغل الآن في المتصفح!' : 'تم مسح الـ Proxy', 'success');
+      showToast(ev.target.checked ? 'سيتم إخفاء القنوات الواقفة' : 'سيتم عرض كل القنوات');
     });
 
-    document.getElementById('saveCheckUpdateBtn').addEventListener('click', async () => {
-      const url = document.getElementById('updateUrlInput').value.trim();
-      DataStore.settings.updateUrl = url;
-      DataStore.saveSettings();
-      if (!url) {
-        showToast('أدخل رابط version.json أولاً', 'error');
-        return;
-      }
+    document.getElementById('checkUpdateBtn').addEventListener('click', async () => {
       await this.checkForUpdates(true);
-    });
-
-    document.getElementById('previewUpdateBtn').addEventListener('click', () => {
-      this.showUpdateModal({
-        version: '2.0.0',
-        versionCode: APP_VERSION_CODE + 10,
-        force: false,
-        title: '🚀 يتوفر تحديث جديد لـ Medhat TV!',
-        notes: '• مميزات جديدة وتحسينات في سرعة التشغيل\n• تحديث قائمة القنوات وإصلاح أخطاء\n• (هذه معاينة لشكل الإشعار الذي سيظهر للمستخدمين)',
-        apkUrl: 'https://github.com/medhattfathy/medhat-tv-android/releases/latest',
-        exeUrl: 'https://github.com/medhattfathy/medhat-tv-android/releases/latest'
-      });
-    });
-
-    document.getElementById('syncApiBtn').addEventListener('click', async () => {
-      const url = document.getElementById('apiUrlInput').value.trim();
-      if (!/^https?:\/\//i.test(url)) {
-        showToast('أدخل رابط API صحيح', 'error');
-        return;
-      }
-      try {
-        const res = await DataStore.syncCustomApi(url);
-        showToast(`تمت المزامنة: ${res.chCount} قناة و${res.mCount} مباراة`, 'success');
-        this.updateDrawerStats();
-      } catch (err) {
-        showToast(`فشلت المزامنة: ${err.message}`, 'error');
-      }
     });
 
     document.getElementById('exportBackupBtn').addEventListener('click', () => {
@@ -1514,6 +1625,38 @@ const App = {
     if (later) later.addEventListener('click', () => this.closeModal());
     const closeBtn = document.getElementById('modalCloseBtn');
     if (closeBtn) closeBtn.style.visibility = info.force ? 'hidden' : 'visible';
+  },
+
+  openVodSearchModal() {
+    this.openModal(
+      'بحث في الأفلام العربية الكلاسيكية (Archive.org)',
+      '<div class="form-grid"><div style="display:flex;gap:8px"><input id="vodQInput" type="text" placeholder="ابحث عن فيلم أو مسرحية..." value="فيلم عربي"><button class="btn btn-primary btn-sm" id="vodQBtn">بحث</button></div><div id="vodSearchRes" style="max-height:360px;overflow-y:auto"></div></div>'
+    );
+    const run = async () => {
+      const q = document.getElementById('vodQInput').value.trim();
+      const box = document.getElementById('vodSearchRes');
+      box.innerHTML = '<p style="text-align:center;color:var(--text-muted)">جاري البحث...</p>';
+      try {
+        const url = 'https://archive.org/advancedsearch.php?q=' + encodeURIComponent('(' + q + ') AND mediatype:movies AND format:MPEG4') + '&fl[]=identifier&fl[]=title&fl[]=year&rows=12&output=json&sort[]=downloads+desc';
+        const data = await (await fetch(url)).json();
+        const docs = (data.response && data.response.docs) || [];
+        box.innerHTML = docs.length ? docs.map((d) => '<div class="playlist-row" style="cursor:pointer" data-ident="' + escapeHtml(d.identifier) + '" data-title="' + escapeHtml(d.title || d.identifier) + '"><div class="playlist-row-info"><div class="playlist-row-title">' + escapeHtml(d.title || d.identifier) + '</div><div class="playlist-row-url">' + escapeHtml(d.year || '') + ' • archive.org</div></div><span class="btn btn-primary btn-sm">▶ تشغيل</span></div>').join('') : '<p style="text-align:center;color:var(--text-muted)">لا توجد نتائج.</p>';
+        box.querySelectorAll('[data-ident]').forEach((row) => {
+          row.addEventListener('click', async () => {
+            showToast('جاري تجهيز رابط الفيلم...');
+            try {
+              const meta = await (await fetch('https://archive.org/metadata/' + row.dataset.ident)).json();
+              const mp4 = (meta.files || []).find((f) => /\.mp4$/i.test(f.name || '') && !/thumb/i.test(f.name || ''));
+              if (!mp4) { showToast('لا يوجد ملف MP4 مباشر', 'error'); return; }
+              this.closeModal();
+              MedhatPlayer.open({ id: 'arc_' + row.dataset.ident, name: row.dataset.title, group: 'Archive.org', isLive: false, servers: [{ label: 'MP4 مباشر', url: 'https://archive.org/download/' + row.dataset.ident + '/' + encodeURIComponent(mp4.name) }] });
+            } catch { showToast('تعذّر تشغيل الفيلم', 'error'); }
+          });
+        });
+      } catch { box.innerHTML = '<p style="color:#f87171;text-align:center">فشل الاتصال بـ Archive.org</p>'; }
+    };
+    document.getElementById('vodQBtn').addEventListener('click', run);
+    run();
   },
 
   // ---------------- Modal: Add Single Channel ----------------

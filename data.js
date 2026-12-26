@@ -1,11 +1,14 @@
 /* =====================================================================
-   Medhat TV — Data Store, Public IPTV-ORG Sources, beIN Sorter & Real Matches
+   Medhat TV v2.0.0 — Data Store, Arabic-First Engine, VOD, Health Check,
+   Real Match Countdowns/Alerts/Stats & Cloudflare Admin Sync
    ===================================================================== */
 
 const DEFAULT_HTTPS_PROXY_URL = 'https://medhat-tv-proxy.medhat-faa2.workers.dev/?url=';
+const ADMIN_API_BASE = 'https://medhat-tv-proxy.medhat-faa2.workers.dev';
+const DEFAULT_UPDATE_URL = 'https://medhattfathy.github.io/medhat-tv/version.json';
 
-const APP_VERSION = '1.4.0';
-const APP_VERSION_CODE = 140;
+const APP_VERSION = '2.0.0';
+const APP_VERSION_CODE = 200;
 
 const STORAGE_KEYS = {
   favorites: 'medhat_tv_favorites_v1',
@@ -14,37 +17,99 @@ const STORAGE_KEYS = {
   playlists: 'medhat_tv_playlists_v1',
   customMatches: 'medhat_tv_custom_matches_v2',
   matchChannelPins: 'medhat_tv_match_pins_v1',
-  cachedStreams: 'medhat_tv_cached_streams_v2',
+  reminders: 'medhat_tv_reminders_v1',
+  healthCache: 'medhat_tv_health_cache_v1',
+  remoteConfig: 'medhat_tv_remote_config_v1',
+  cachedStreams: 'medhat_tv_cached_streams_v3',
   cachedMatches: 'medhat_tv_cached_matches_v2',
   settings: 'medhat_tv_settings_v2'
 };
 
-// Categories — dedicated beIN SPORTS section first, zero demo channels!
 const BASE_CATEGORIES = [
-  { id: 'bein', name: 'beIN SPORTS', sub: 'قنوات beIN مرتبة فقط', icon: '🟣', color: '#7c3aed', sourceUrl: 'https://iptv-org.github.io/iptv/categories/sports.m3u' },
-  { id: 'sports', name: 'الرياضة', sub: 'بث رياضي مفتوح', icon: '⚽', color: '#e50914', sourceUrl: 'https://iptv-org.github.io/iptv/categories/sports.m3u' },
-  { id: 'arabic', name: 'القنوات العربية', sub: 'عربية متنوعة', icon: '🌍', color: '#10b981', sourceUrl: 'https://iptv-org.github.io/iptv/languages/ara.m3u' },
+  { id: 'bein', name: 'beIN SPORTS', sub: 'قنوات beIN العربية أولاً', icon: '🟣', color: '#7c3aed', sourceUrl: 'https://iptv-org.github.io/iptv/categories/sports.m3u' },
+  { id: 'arabic_vod', name: 'أفلام ومسلسلات عربية', sub: 'كلاسيكيات وإضافات الأدمن', icon: '🎞️', color: '#eab308', sourceUrl: null },
+  { id: 'sports', name: 'الرياضة', sub: 'العربي أولاً ثم العالمي', icon: '⚽', color: '#e50914', sourceUrl: 'https://iptv-org.github.io/iptv/categories/sports.m3u' },
+  { id: 'arabic', name: 'القنوات العربية', sub: 'مصر والخليج والمغرب والشام', icon: '🌍', color: '#10b981', sourceUrl: 'https://iptv-org.github.io/iptv/languages/ara.m3u' },
   { id: 'egypt', name: 'القنوات المصرية', sub: 'قنوات مصر المباشرة', icon: '🇪🇬', color: '#f59e0b', sourceUrl: 'https://iptv-org.github.io/iptv/countries/eg.m3u' },
-  { id: 'news', name: 'الأخبار', sub: 'تغطية لحظية', icon: '📰', color: '#3b82f6', sourceUrl: 'https://iptv-org.github.io/iptv/categories/news.m3u' },
-  { id: 'movies', name: 'الأفلام والمسلسلات', sub: 'سينما ودراما', icon: '🎬', color: '#a855f7', sourceUrl: 'https://iptv-org.github.io/iptv/categories/movies.m3u' },
-  { id: 'entertainment', name: 'الترفيه', sub: 'برامج ومنوعات', icon: '🎭', color: '#ec4899', sourceUrl: 'https://iptv-org.github.io/iptv/categories/entertainment.m3u' },
-  { id: 'kids', name: 'الأطفال', sub: 'كرتون وتعليم', icon: '🧸', color: '#06b6d4', sourceUrl: 'https://iptv-org.github.io/iptv/categories/kids.m3u' },
+  { id: 'movies', name: 'الأفلام والمسلسلات', sub: 'العربية أولاً', icon: '🎬', color: '#a855f7', sourceUrl: 'https://iptv-org.github.io/iptv/categories/movies.m3u' },
+  { id: 'kids', name: 'الأطفال', sub: 'كرتون عربي أولاً', icon: '🧸', color: '#06b6d4', sourceUrl: 'https://iptv-org.github.io/iptv/categories/kids.m3u' },
+  { id: 'entertainment', name: 'الترفيه', sub: 'منوعات عربية أولاً', icon: '🎭', color: '#ec4899', sourceUrl: 'https://iptv-org.github.io/iptv/categories/entertainment.m3u' },
+  { id: 'news', name: 'الأخبار', sub: 'عربية وعالمية', icon: '📰', color: '#3b82f6', sourceUrl: 'https://iptv-org.github.io/iptv/categories/news.m3u' },
   { id: 'documentary', name: 'الوثائقية', sub: 'علوم وطبيعة', icon: '🌐', color: '#22c55e', sourceUrl: 'https://iptv-org.github.io/iptv/categories/documentary.m3u' },
   { id: 'custom', name: 'قنواتي المخصصة', sub: 'قوائم M3U وإضافاتك', icon: '⭐', color: '#f97316', sourceUrl: null }
 ];
 
-// One-click legal open-source playlist presets (iptv-org)
-const PLAYLIST_PRESETS = [
-  { id: 'preset_sports', name: 'الرياضة العالمية و beIN (iptv-org)', category: 'sports', url: 'https://iptv-org.github.io/iptv/categories/sports.m3u' },
-  { id: 'preset_eg', name: 'قنوات مصر (iptv-org)', category: 'egypt', url: 'https://iptv-org.github.io/iptv/countries/eg.m3u' },
-  { id: 'preset_ara', name: 'القنوات العربية (iptv-org)', category: 'arabic', url: 'https://iptv-org.github.io/iptv/languages/ara.m3u' },
-  { id: 'preset_news', name: 'الأخبار (iptv-org)', category: 'news', url: 'https://iptv-org.github.io/iptv/categories/news.m3u' },
-  { id: 'preset_movies', name: 'الأفلام (iptv-org)', category: 'movies', url: 'https://iptv-org.github.io/iptv/categories/movies.m3u' },
-  { id: 'preset_kids', name: 'الأطفال (iptv-org)', category: 'kids', url: 'https://iptv-org.github.io/iptv/categories/kids.m3u' },
-  { id: 'preset_doc', name: 'الوثائقية (iptv-org)', category: 'documentary', url: 'https://iptv-org.github.io/iptv/categories/documentary.m3u' }
+// Extra Arab countries playlists to enrich Arabic channels across Movies, Kids, Sports, News & Entertainment
+const ARABIC_COUNTRY_FEEDS = [
+  { code: 'sa', url: 'https://iptv-org.github.io/iptv/countries/sa.m3u' },
+  { code: 'ae', url: 'https://iptv-org.github.io/iptv/countries/ae.m3u' },
+  { code: 'qa', url: 'https://iptv-org.github.io/iptv/countries/qa.m3u' },
+  { code: 'ma', url: 'https://iptv-org.github.io/iptv/countries/ma.m3u' },
+  { code: 'jo', url: 'https://iptv-org.github.io/iptv/countries/jo.m3u' },
+  { code: 'lb', url: 'https://iptv-org.github.io/iptv/countries/lb.m3u' },
+  { code: 'kw', url: 'https://iptv-org.github.io/iptv/countries/kw.m3u' }
 ];
 
-// Real public CORS-friendly football leagues (ESPN public scoreboard API, no key required)
+const PLAYLIST_PRESETS = [
+  { id: 'preset_sports', name: 'الرياضة و beIN (iptv-org)', category: 'sports', url: 'https://iptv-org.github.io/iptv/categories/sports.m3u' },
+  { id: 'preset_ara', name: 'كل القنوات العربية (iptv-org)', category: 'arabic', url: 'https://iptv-org.github.io/iptv/languages/ara.m3u' },
+  { id: 'preset_eg', name: 'قنوات مصر (iptv-org)', category: 'egypt', url: 'https://iptv-org.github.io/iptv/countries/eg.m3u' },
+  { id: 'preset_sa', name: 'قنوات السعودية (iptv-org)', category: 'arabic', url: 'https://iptv-org.github.io/iptv/countries/sa.m3u' },
+  { id: 'preset_ae', name: 'قنوات الإمارات (iptv-org)', category: 'arabic', url: 'https://iptv-org.github.io/iptv/countries/ae.m3u' },
+  { id: 'preset_movies', name: 'الأفلام (iptv-org)', category: 'movies', url: 'https://iptv-org.github.io/iptv/categories/movies.m3u' },
+  { id: 'preset_kids', name: 'الأطفال (iptv-org)', category: 'kids', url: 'https://iptv-org.github.io/iptv/categories/kids.m3u' },
+  { id: 'preset_news', name: 'الأخبار (iptv-org)', category: 'news', url: 'https://iptv-org.github.io/iptv/categories/news.m3u' }
+];
+
+// Verified legal public archival Arabic movies & classics hosted on Archive.org (direct HTTPS MP4!)
+const DEFAULT_ARABIC_VOD = [
+  {
+    id: 'vod_risalah_1976',
+    title: 'فيلم الرسالة (1976)',
+    type: 'فيلم تاريخي',
+    year: '1976',
+    poster: 'https://archive.org/services/img/1976_20210316',
+    url: 'https://archive.org/download/1976_20210316/%D8%A7%D9%84%D8%B1%D8%B3%D8%A7%D9%84%D8%A9%20%281976%29.ia.mp4',
+    desc: 'النسخة العربية الكاملة لرائعة مصطفى العقاد.'
+  },
+  {
+    id: 'vod_omar_mukhtar',
+    title: 'فيلم عمر المختار (HD 720p)',
+    type: 'فيلم تاريخي',
+    year: '1981',
+    poster: 'https://archive.org/services/img/HD720p_201507',
+    url: 'https://archive.org/download/HD720p_201507/%D9%81%D9%8A%D9%84%D9%85%20%D8%B9%D9%85%D8%B1%20%D8%A7%D9%84%D9%85%D8%AE%D8%AA%D8%A7%D8%B1%20%D9%83%D8%A7%D9%85%D9%84%D8%A7%D9%8B%20HD%20-%20%D8%A7%D9%84%D9%86%D8%B3%D8%AE%D8%A9%20%D8%A7%D9%84%D8%A7%D8%B3%D9%84%D8%A7%D9%85%D9%8A%D8%A9_%28720p%29.mp4',
+    desc: 'قصة أسد الصحراء عمر المختار بجودة 720p.'
+  },
+  {
+    id: 'vod_mummy_1969',
+    title: 'فيلم المومياء — يوم أن تُحصى السنين',
+    type: 'كلاسيكي مصري',
+    year: '1969',
+    poster: 'https://archive.org/services/img/The_Night_of_Counting_the_Years',
+    url: 'https://archive.org/download/The_Night_of_Counting_the_Years/the-night-of-counting-the-years-1.mp4',
+    desc: 'تحفة المخرج المصري شادي عبد السلام.'
+  },
+  {
+    id: 'vod_kingdom_solomon',
+    title: 'فيلم مملكة سليمان',
+    type: 'فيلم تاريخي',
+    year: '2010',
+    poster: 'https://archive.org/services/img/TheKingdomOfSolomon',
+    url: 'https://archive.org/download/TheKingdomOfSolomon/The%20Kingdom%20of%20Solomon%20%282010%29.mp4',
+    desc: 'دراما تاريخية ملحمية كاملة.'
+  },
+  {
+    id: 'vod_color_paradise',
+    title: 'فيلم لون الفردوس',
+    type: 'دراما إنسانية',
+    year: '1999',
+    poster: 'https://archive.org/services/img/TheColorOfParadise',
+    url: 'https://archive.org/download/TheColorOfParadise/The.Color.Of.Paradise%20%28Rang-e%20Khoda-1999%29%20Dvdrip.mp4',
+    desc: 'فيلم درامي إنساني كلاسيكي.'
+  }
+];
+
 const SOCCER_LEAGUES = [
   { slug: 'uefa.champions', name: 'دوري أبطال أوروبا' },
   { slug: 'eng.1', name: 'الدوري الإنجليزي الممتاز' },
@@ -58,12 +123,39 @@ const SOCCER_LEAGUES = [
   { slug: 'caf.champions', name: 'دوري أبطال إفريقيا' }
 ];
 
-function pad2(n) {
-  return String(n).padStart(2, '0');
+const ARAB_COUNTRY_CODES = new Set(['EG','SA','AE','QA','KW','BH','OM','JO','LB','SY','IQ','MA','DZ','TN','LY','SD','YE','PS','MR','SO','DJ']);
+const ARABIC_NAME_HINTS = /mbc|rotana|art |osn|spacetoon|cn arabia|cartoon network arabia|majid|baraem|jeem|al jazeera|aljazeera|al arabiya|alarabiya|sky news arabia|alhadath|al hadath|al qahera|alkahera|al masriyah|cbc|dmc|on time|ontime|al nahar|alhayat|al hayat|nile |maspero|sadat|sada el balad|ssc|abu dhabi|dubai|sharjah|al kass|alkass|arryadia|oman tv|kuwait|bahrain|al mayadeen|asharq|roya|al mamlaka|mtv lebanon|lbci|al jadeed|al manar|samira|echorouk|ennahar|nessma|el hiwar|hannibal|noor dubai|iqraa|almajd|al majd|koora|bein|zee alwan|zee aflam|fox movies.*arab|star movies.*arab|panorama|melody|cnbc arabia|trt arabi|dw arabic|france 24 arabic|bbc arabic|rt arabic|cgtn arabic|kurdistan/i;
+
+function isArabicChannel(ch) {
+  if (!ch) return false;
+  if (ch.isArabic) return true;
+  if (ch.sourceId === 'pub_arabic' || ch.sourceId === 'pub_egypt' || String(ch.sourceId || '').startsWith('pub_ar_')) return true;
+  const c = String(ch.country || '').toUpperCase();
+  if (c && ARAB_COUNTRY_CODES.has(c)) return true;
+  const name = String(ch.name || '');
+  if (/[\u0600-\u06ff]/.test(name)) return true;
+  if (ARABIC_NAME_HINTS.test(name)) {
+    if (/\b(france|french|turk|turkey|turkiye|usa|espanol|español|spanish|asia|thailand|indonesia|australia|malaysia|singapore|philippines|hong kong)\b/i.test(name)) {
+      return false;
+    }
+    return true;
+  }
+  return false;
 }
 
-function getLocalYYYYMMDD(dateObj = new Date()) {
-  return `${dateObj.getFullYear()}${pad2(dateObj.getMonth() + 1)}${pad2(dateObj.getDate())}`;
+function sortArabicFirst(list) {
+  return [...list].sort((a, b) => {
+    const aa = isArabicChannel(a) ? 0 : 1;
+    const bb = isArabicChannel(b) ? 0 : 1;
+    if (aa !== bb) return aa - bb;
+    return String(a.name || '').localeCompare(String(b.name || ''), 'ar', { numeric: true, sensitivity: 'base' });
+  });
+}
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+
+function getLocalYYYYMMDD(d = new Date()) {
+  return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(d.getDate())}`;
 }
 
 function formatKickoffLocal(isoDate) {
@@ -71,9 +163,17 @@ function formatKickoffLocal(isoDate) {
     const d = new Date(isoDate);
     if (isNaN(d.getTime())) return '--:--';
     return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
-  } catch {
-    return '--:--';
-  }
+  } catch { return '--:--'; }
+}
+
+function formatCountdown(targetMs) {
+  const diff = targetMs - Date.now();
+  if (diff <= 0) return 'الآن';
+  const totalSec = Math.floor(diff / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return h > 0 ? `${pad2(h)}:${pad2(m)}:${pad2(s)}` : `${pad2(m)}:${pad2(s)}`;
 }
 
 function translateMatchClock(statusObj) {
@@ -81,31 +181,18 @@ function translateMatchClock(statusObj) {
   const name = statusObj.type.name || '';
   const detail = (statusObj.type.shortDetail || statusObj.type.detail || '').trim();
   if (name === 'STATUS_HALFTIME' || /halftime|ht/i.test(detail)) return 'استراحة';
-  if (statusObj.displayClock && statusObj.displayClock !== "0'") {
-    return statusObj.displayClock;
-  }
+  if (statusObj.displayClock && statusObj.displayClock !== "0'") return statusObj.displayClock;
   return detail.replace(/['’]/g, "'");
 }
 
-// ---------------- beIN SPORTS Detection & Natural Ordering ----------------
+// ---------------- beIN SPORTS Detection & Strict Ordering ----------------
 function isBeinChannel(ch) {
-  const name = `${ch && ch.name ? ch.name : ''}`;
-  return /\bbe\s*in\b/i.test(name);
+  return /\bbe\s*in\b/i.test(String(ch && ch.name ? ch.name : ''));
 }
 
-/**
- * Classifies a beIN channel into a strict region/language bucket so Arabic ALWAYS comes first:
- *   0 = العربية / MENA (default when no foreign region tag is present)
- *   1 = English
- *   2 = France
- *   3 = Turk / Türkiye
- *   4 = Other regions (US, ES, Asia, AU, ID, TH, PH, HK, MY, SG, NZ, CA, etc.)
- */
 function getBeinRegion(ch) {
   const n = (ch && ch.name ? ch.name : '').toLowerCase();
   const c = (ch && ch.country ? ch.country : '').toLowerCase();
-
-  // Explicit foreign region indicators in channel name or tvg-country
   if (/\b(turk|turkiye|turkey|türkiye|tr\b|haber)\b/i.test(n) || c === 'tr') return { key: 'tr', rank: 3, label: '🇹🇷 beIN SPORTS Turk' };
   if (/\b(france|french|fr\b)\b/i.test(n) || c === 'fr') return { key: 'fr', rank: 2, label: '🇫🇷 beIN SPORTS France' };
   if (/\b(english|en\b)\b/i.test(n) || ['gb', 'uk'].includes(c)) return { key: 'en', rank: 1, label: '🇬🇧 beIN SPORTS English' };
@@ -115,26 +202,13 @@ function getBeinRegion(ch) {
   ) {
     return { key: 'other', rank: 4, label: '🌍 beIN SPORTS دولية وأخرى' };
   }
-
   return { key: 'ar', rank: 0, label: '🟣 beIN SPORTS العربية (الأولى)' };
 }
 
-/**
- * Inside each region bucket, strictly orders:
- *   0 = News
- *   1 = Main / Global / FTA / HD (unnumbered)
- *   2 = Numbered channels: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10...
- *   3 = Xtra / Extra (1, 2, 3...)
- *   4 = Premium (1, 2, 3...)
- *   5 = Max (1, 2, 3...)
- *   6 = Everything else
- */
 function getBeinSortKey(ch) {
   const name = ch && ch.name ? ch.name : '';
   const n = name.toLowerCase();
   const region = getBeinRegion(ch);
-
-  // Strip resolution tokens like 1080p/720p/4K before extracting channel number!
   const cleaned = n
     .replace(/\b(2160p|1080p|720p|576p|480p|360p|4k|8k|fhd|uhd|hd|sd|hevc|raw)\b/gi, ' ')
     .replace(/\([^)]*\)/g, ' ')
@@ -182,26 +256,22 @@ function groupBeinChannels(list) {
   return groups.sort((a, b) => a.rank - b.rank);
 }
 
-// ---------------- Safe Storage Helpers ----------------
+// ---------------- Storage Helpers ----------------
 function loadJSON(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : fallback;
-  } catch {
-    return fallback;
-  }
+  } catch { return fallback; }
 }
 
 function saveJSON(key, value) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
     return true;
-  } catch {
-    return false;
-  }
+  } catch { return false; }
 }
 
-// ---------------- M3U / M3U8 Parser ----------------
+// ---------------- M3U Parser ----------------
 function parseAttr(line, attrName) {
   const re = new RegExp(`${attrName}="([^"]*)"`, 'i');
   const m = line.match(re);
@@ -219,23 +289,18 @@ function normalizeChannelKey(name) {
 
 function guessCategoryFromGroup(group, name, fallback) {
   if (/\bbe\s*in\b/i.test(name || '')) return 'bein';
-  const g = (group || '').toLowerCase();
-  if (/sport|football|soccer|رياض|كرة/.test(g)) return 'sports';
-  if (/news|أخبار|اخبار/.test(g)) return 'news';
-  if (/movie|cinema|film|series|drama|أفلام|افلام|مسلسلات|دراما/.test(g)) return 'movies';
-  if (/kid|cartoon|anim|أطفال|اطفال|كرتون/.test(g)) return 'kids';
-  if (/doc|science|nature|وثائق/.test(g)) return 'documentary';
-  if (/entertain|music|general|ترفيه|منوعات|موسيقى/.test(g)) return 'entertainment';
+  const g = `${group || ''} ${name || ''}`.toLowerCase();
+  if (/sport|football|soccer|كورة|رياض|ssc|on\s*time|kass|arryadia|ad sport|dubai sport/.test(g)) return 'sports';
+  if (/news|أخبار|اخبار|jazeera|arabiya|qahera|hadath|sky news|bbc arabic|france 24/.test(g)) return 'news';
+  if (/movie|cinema|film|aflam|series|drama|مسلسلات|دراما|أفلام|افلام|rotana|zee/.test(g)) return 'movies';
+  if (/kid|cartoon|anim|spacetoon|majid|baraem|jeem|أطفال|اطفال|كرتون|mbc\s*3/.test(g)) return 'kids';
+  if (/doc|science|nature|nat geo|وثائق|quest/.test(g)) return 'documentary';
+  if (/entertain|music|general|ترفيه|منوعات|موسيقى|mbc|cbc|dmc|hayat|nahar|roya|dubai/.test(g)) return 'entertainment';
   return fallback || 'custom';
 }
 
-function isValidStreamUrl(url) {
-  return /^https?:\/\/.+/i.test(url);
-}
-
 function detectQualityTag(text) {
-  const s = String(text || '');
-  const m = s.match(/\b(2160p|4k|1080p|720p|576p|480p|360p|240p|fhd|uhd|hd|sd)\b/i);
+  const m = String(text || '').match(/\b(2160p|4k|1080p|720p|576p|480p|360p|240p|fhd|uhd|hd|sd)\b/i);
   return m ? m[1].toUpperCase().replace('P', 'p') : '';
 }
 
@@ -244,17 +309,10 @@ function makeServerLabel(index, name, url) {
   return q ? `سيرفر ${index} (${q})` : `سيرفر ${index}`;
 }
 
-/**
- * Parses M3U text into channel objects grouped with multiple servers when duplicate names appear.
- */
-function parseM3U(text, options = {}) {
-  const {
-    fallbackCategory = 'custom',
-    sourceId = 'manual',
-    autoCategorize = false,
-    maxChannels = 800
-  } = options;
+function isValidStreamUrl(url) { return /^https?:\/\/.+/i.test(url); }
 
+function parseM3U(text, options = {}) {
+  const { fallbackCategory = 'custom', sourceId = 'manual', autoCategorize = false, maxChannels = 800, markArabic = false, forceCountry = '' } = options;
   const lines = text.split(/\r?\n/);
   const map = new Map();
   let pendingMeta = null;
@@ -262,22 +320,24 @@ function parseM3U(text, options = {}) {
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line) continue;
-
     if (line.startsWith('#EXTINF')) {
       const commaIdx = line.lastIndexOf(',');
       const rawName = commaIdx !== -1 ? line.slice(commaIdx + 1).trim() : 'قناة بدون اسم';
       const cleanName = rawName.replace(/\s+/g, ' ').trim() || 'قناة بدون اسم';
-      const logo = parseAttr(line, 'tvg-logo');
-      const group = parseAttr(line, 'group-title');
-      const country = parseAttr(line, 'tvg-country');
-      pendingMeta = { name: cleanName, logo, group, country };
+      pendingMeta = {
+        name: cleanName,
+        logo: parseAttr(line, 'tvg-logo'),
+        group: parseAttr(line, 'group-title'),
+        country: parseAttr(line, 'tvg-country') || forceCountry,
+        lang: parseAttr(line, 'tvg-language')
+      };
     } else if (!line.startsWith('#') && isValidStreamUrl(line)) {
-      const meta = pendingMeta || { name: `بث ${map.size + 1}`, logo: '', group: '', country: '' };
+      const meta = pendingMeta || { name: `بث ${map.size + 1}`, logo: '', group: '', country: forceCountry, lang: '' };
       pendingMeta = null;
-
       const cat = autoCategorize ? guessCategoryFromGroup(meta.group, meta.name, fallbackCategory) : fallbackCategory;
       const baseKey = normalizeChannelKey(meta.name) || line;
       const mapKey = `${cat}:${baseKey}`;
+      const isAr = markArabic || /ara|arabic/i.test(meta.lang || '') || isArabicChannel({ name: meta.name, country: meta.country, sourceId });
 
       if (map.has(mapKey)) {
         const existing = map.get(mapKey);
@@ -289,16 +349,17 @@ function parseM3U(text, options = {}) {
           });
         }
         if (!existing.logo && meta.logo) existing.logo = meta.logo;
+        if (isAr) existing.isArabic = true;
       } else if (map.size < maxChannels) {
-        const id = `${sourceId}_${map.size}_${baseKey.slice(0, 16)}`;
         map.set(mapKey, {
-          id,
+          id: `${sourceId}_${map.size}_${baseKey.slice(0, 16)}`,
           name: meta.name,
           category: cat,
           country: meta.country || '',
           logo: /^https?:\/\//i.test(meta.logo) ? meta.logo : '',
           group: meta.group || '',
           isLive: true,
+          isArabic: isAr,
           sourceId,
           servers: [{
             label: makeServerLabel(1, meta.name, line),
@@ -309,20 +370,22 @@ function parseM3U(text, options = {}) {
       }
     }
   }
-
   return Array.from(map.values());
 }
 
-// ---------------- Data Store Object ----------------
+// ---------------- Data Store ----------------
 const DataStore = {
   categories: BASE_CATEGORIES,
   presets: PLAYLIST_PRESETS,
-  publicChannelsByCat: {}, // { catId: Channel[] }
+  publicChannelsByCat: {},
   customChannels: loadJSON(STORAGE_KEYS.customChannels, []),
   playlists: loadJSON(STORAGE_KEYS.playlists, []),
   liveMatches: loadJSON(STORAGE_KEYS.cachedMatches, []),
   customMatches: loadJSON(STORAGE_KEYS.customMatches, []),
   matchPins: loadJSON(STORAGE_KEYS.matchChannelPins, {}),
+  reminders: loadJSON(STORAGE_KEYS.reminders, []),
+  healthCache: loadJSON(STORAGE_KEYS.healthCache, {}), // { url: { ok: bool, ts: ms } }
+  remoteConfig: loadJSON(STORAGE_KEYS.remoteConfig, { matchPins: {}, customChannels: [], vodItems: [], announcement: null, updateInfo: null }),
   favorites: loadJSON(STORAGE_KEYS.favorites, []),
   recent: loadJSON(STORAGE_KEYS.recent, []),
   matchesLoading: false,
@@ -332,20 +395,20 @@ const DataStore = {
       theme: 'dark',
       autoFailover: true,
       prefer480p: false,
+      hideDeadChannels: false,
       httpsProxyUrl: DEFAULT_HTTPS_PROXY_URL,
       apiUrl: '',
-      updateUrl: 'https://medhattfathy.github.io/medhat-tv/version.json',
+      updateUrl: DEFAULT_UPDATE_URL,
       lastSync: 0,
-      lastMatchesSync: 0
+      lastMatchesSync: 0,
+      lastArabSync: 0
     },
     loadJSON(STORAGE_KEYS.settings, {})
   ),
 
   get matches() {
-    // Combine user-added matches + real ESPN live/today matches (live first, then upcoming, then ended)
     const rank = { live: 0, upcoming: 1, ended: 2 };
-    const combined = [...this.customMatches, ...this.liveMatches];
-    return combined.sort((a, b) => {
+    return [...this.customMatches, ...this.liveMatches].sort((a, b) => {
       const ra = rank[a.status] ?? 3;
       const rb = rank[b.status] ?? 3;
       if (ra !== rb) return ra - rb;
@@ -355,19 +418,11 @@ const DataStore = {
 
   init() {
     const cached = loadJSON(STORAGE_KEYS.cachedStreams, {});
-    if (cached && typeof cached === 'object') {
-      this.publicChannelsByCat = cached;
-    }
-    // Remove any legacy demo IDs from favorites/recent if present
+    if (cached && typeof cached === 'object') this.publicChannelsByCat = cached;
     this.favorites = this.favorites.filter((id) => !String(id).startsWith('demo_'));
     this.recent = this.recent.filter((id) => !String(id).startsWith('demo_'));
-    // Auto-fill default Cloudflare HTTPS Proxy for existing visitors who had empty proxy saved
-    if (!this.settings.httpsProxyUrl) {
-      this.settings.httpsProxyUrl = DEFAULT_HTTPS_PROXY_URL;
-    }
-    if (!this.settings.updateUrl) {
-      this.settings.updateUrl = 'https://medhattfathy.github.io/medhat-tv/version.json';
-    }
+    if (!this.settings.httpsProxyUrl) this.settings.httpsProxyUrl = DEFAULT_HTTPS_PROXY_URL;
+    if (!this.settings.updateUrl) this.settings.updateUrl = DEFAULT_UPDATE_URL;
     this.saveFavorites();
     this.saveRecent();
     this.saveSettings();
@@ -380,32 +435,109 @@ const DataStore = {
   savePlaylists() { saveJSON(STORAGE_KEYS.playlists, this.playlists); },
   saveCustomMatches() { saveJSON(STORAGE_KEYS.customMatches, this.customMatches); },
   saveMatchPins() { saveJSON(STORAGE_KEYS.matchChannelPins, this.matchPins); },
+  saveReminders() { saveJSON(STORAGE_KEYS.reminders, this.reminders); },
+  saveHealthCache() { saveJSON(STORAGE_KEYS.healthCache, this.healthCache); },
   saveCachedMatches() { saveJSON(STORAGE_KEYS.cachedMatches, this.liveMatches); },
+  saveCachedStreams() { saveJSON(STORAGE_KEYS.cachedStreams, this.publicChannelsByCat); },
 
+  // ---- Remote Cloudflare Admin Config Sync ----
+  async fetchAdminConfig() {
+    const res = await fetch(`${ADMIN_API_BASE}/admin/config?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return this.remoteConfig;
+    const cfg = await res.json();
+    this.remoteConfig = Object.assign({ matchPins: {}, customChannels: [], vodItems: [], announcement: null, updateInfo: null }, cfg);
+    saveJSON(STORAGE_KEYS.remoteConfig, this.remoteConfig);
+    return this.remoteConfig;
+  },
+
+  // ---- Match Pins (local user override OR global Admin override!) ----
   pinMatchChannel(matchId, channelId) {
     if (!matchId || !channelId) return;
     this.matchPins[matchId] = channelId;
     this.saveMatchPins();
   },
-
   unpinMatchChannel(matchId) {
     if (matchId && this.matchPins[matchId]) {
       delete this.matchPins[matchId];
       this.saveMatchPins();
     }
   },
-
   getPinnedChannel(matchId) {
-    const chId = this.matchPins && this.matchPins[matchId];
-    return chId ? this.getChannelById(chId) : null;
+    // User local pin first, then Medhat's global Admin Panel pin!
+    const localPin = this.matchPins && this.matchPins[matchId];
+    if (localPin) {
+      const ch = this.getChannelById(localPin);
+      if (ch) return ch;
+    }
+    const globalPin = this.remoteConfig && this.remoteConfig.matchPins && this.remoteConfig.matchPins[matchId];
+    if (globalPin) {
+      const byId = this.getChannelById(globalPin);
+      if (byId) return byId;
+      // Support pinning by name/number like "beIN Sports 1"
+      const low = String(globalPin).toLowerCase();
+      return this.getAllChannels().find((c) => c.name.toLowerCase().includes(low)) || null;
+    }
+    return null;
   },
-  saveCachedStreams() { saveJSON(STORAGE_KEYS.cachedStreams, this.publicChannelsByCat); },
 
-  /** Returns all real channels (custom + public iptv-org cached — zero demo channels!) */
+  // ---- Match Reminders ----
+  hasReminder(matchId) { return this.reminders.includes(matchId); },
+  toggleReminder(matchId) {
+    const i = this.reminders.indexOf(matchId);
+    if (i === -1) { this.reminders.push(matchId); this.saveReminders(); return true; }
+    this.reminders.splice(i, 1); this.saveReminders(); return false;
+  },
+
+  // ---- VOD (Classic Arabic Movies + Admin Curated Movies/Series) ----
+  getVodItems() {
+    const adminVod = Array.isArray(this.remoteConfig.vodItems) ? this.remoteConfig.vodItems : [];
+    const seen = new Set();
+    const out = [];
+    for (const v of [...adminVod, ...DEFAULT_ARABIC_VOD]) {
+      if (!v || !v.url || seen.has(v.url)) continue;
+      seen.add(v.url);
+      out.push(v);
+    }
+    return out;
+  },
+
+  // ---- Channel Health Status ----
+  getChannelHealth(ch) {
+    if (!ch || !ch.servers || !ch.servers[0]) return null;
+    const entry = this.healthCache[ch.servers[0].url];
+    if (!entry) return null;
+    if (Date.now() - entry.ts > 20 * 60 * 1000) return null;
+    return entry.ok ? 'ok' : 'bad';
+  },
+
+  async checkChannelHealth(ch) {
+    if (!ch || !ch.servers || !ch.servers[0]) return false;
+    const rawUrl = ch.servers[0].url;
+    const isHttpsPage = location.protocol === 'https:';
+    const proxy = (this.settings.httpsProxyUrl || '').trim();
+    const checkUrl = (isHttpsPage && /^http:\/\//i.test(rawUrl) && proxy)
+      ? `${proxy}${encodeURIComponent(rawUrl)}`
+      : rawUrl;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 5000);
+    let ok = false;
+    try {
+      const res = await fetch(checkUrl, { method: 'GET', headers: { Range: 'bytes=0-128' }, signal: ctrl.signal });
+      ok = res.ok || res.status === 206;
+    } catch {
+      ok = false;
+    } finally {
+      clearTimeout(timer);
+    }
+    this.healthCache[rawUrl] = { ok, ts: Date.now() };
+    this.saveHealthCache();
+    return ok;
+  },
+
+  // ---- Channels Getters (Arabic-FIRST everywhere!) ----
   getAllChannels() {
     const out = [];
     const seen = new Set();
-
     const pushList = (list) => {
       if (!Array.isArray(list)) return;
       for (const ch of list) {
@@ -414,122 +546,122 @@ const DataStore = {
         out.push(ch);
       }
     };
-
+    const adminCh = Array.isArray(this.remoteConfig.customChannels) ? this.remoteConfig.customChannels : [];
+    pushList(adminCh);
     pushList(this.customChannels);
     Object.values(this.publicChannelsByCat).forEach(pushList);
     return out;
   },
 
-  /** Returns strictly beIN SPORTS channels, deduplicated & naturally sorted */
   getBeinChannels() {
     const all = this.getAllChannels().filter(isBeinChannel);
     const merged = new Map();
-
     for (const ch of all) {
       const key = normalizeChannelKey(ch.name) || ch.id;
       if (merged.has(key)) {
         const existing = merged.get(key);
         for (const s of ch.servers || []) {
-          if (!existing.servers.some((es) => es.url === s.url) && existing.servers.length < 6) {
-            existing.servers.push({ label: `سيرفر ${existing.servers.length + 1}`, url: s.url });
+          if (!existing.servers.some((es) => es.url === s.url) && existing.servers.length < 8) {
+            existing.servers.push({ label: makeServerLabel(existing.servers.length + 1, ch.name, s.url), url: s.url, quality: s.quality || '' });
           }
         }
         if (!existing.logo && ch.logo) existing.logo = ch.logo;
       } else {
-        merged.set(key, {
-          ...ch,
-          servers: [...(ch.servers || [])]
-        });
+        merged.set(key, { ...ch, servers: [...(ch.servers || [])] });
       }
     }
-
     return sortBeinChannels(Array.from(merged.values()));
   },
 
   getChannelsByCategory(catId) {
-    if (catId === 'bein') {
-      return this.getBeinChannels();
-    }
+    if (catId === 'bein') return this.getBeinChannels();
     if (catId === 'custom') {
-      return [...this.customChannels];
+      const adminCh = Array.isArray(this.remoteConfig.customChannels) ? this.remoteConfig.customChannels : [];
+      return sortArabicFirst([...adminCh, ...this.customChannels]);
     }
+    if (catId === 'arabic_vod') return [];
+
     const result = [];
     const seen = new Set();
-
     const add = (list) => {
       if (!Array.isArray(list)) return;
       for (const ch of list) {
-        if (ch.category === catId && !seen.has(ch.id)) {
+        if (!ch || seen.has(ch.id)) continue;
+        const matches = ch.category === catId ||
+          (catId === 'arabic' && isArabicChannel(ch)) ||
+          (catId !== 'egypt' && isArabicChannel(ch) && guessCategoryFromGroup(ch.group, ch.name, '') === catId);
+        if (matches) {
           seen.add(ch.id);
           result.push(ch);
         }
       }
     };
 
+    const adminCh = Array.isArray(this.remoteConfig.customChannels) ? this.remoteConfig.customChannels : [];
+    add(adminCh);
     add(this.customChannels);
     add(this.publicChannelsByCat[catId] || []);
-    return result;
+    // Inject Arabic channels from ara.m3u & Arab country feeds into Movies, Kids, Entertainment, Sports, News, Documentary!
+    if (catId !== 'egypt' && catId !== 'arabic') {
+      add(this.publicChannelsByCat.arabic || []);
+      Object.keys(this.publicChannelsByCat).forEach((k) => {
+        if (k.startsWith('ar_')) add(this.publicChannelsByCat[k]);
+      });
+    } else if (catId === 'arabic') {
+      add(this.publicChannelsByCat.egypt || []);
+      Object.keys(this.publicChannelsByCat).forEach((k) => {
+        if (k.startsWith('ar_')) add(this.publicChannelsByCat[k]);
+      });
+    }
+
+    // Deduplicate by normalized name+category keeping Arabic & multi-server first
+    const dedup = new Map();
+    for (const ch of result) {
+      const key = normalizeChannelKey(ch.name) || ch.id;
+      if (dedup.has(key)) {
+        const ex = dedup.get(key);
+        for (const s of ch.servers || []) {
+          if (!ex.servers.some((es) => es.url === s.url) && ex.servers.length < 8) {
+            ex.servers.push({ label: makeServerLabel(ex.servers.length + 1, ch.name, s.url), url: s.url, quality: s.quality || '' });
+          }
+        }
+        if (!ex.logo && ch.logo) ex.logo = ch.logo;
+        if (isArabicChannel(ch)) ex.isArabic = true;
+      } else {
+        dedup.set(key, { ...ch, servers: [...(ch.servers || [])] });
+      }
+    }
+
+    return sortArabicFirst(Array.from(dedup.values()));
   },
 
-  getChannelById(id) {
-    return this.getAllChannels().find((c) => c.id === id) || null;
-  },
-
-  getCategoryById(id) {
-    return this.categories.find((c) => c.id === id) || this.categories[0];
-  },
-
-  isFavorite(channelId) {
-    return this.favorites.includes(channelId);
-  },
-
+  getChannelById(id) { return this.getAllChannels().find((c) => c.id === id) || null; },
+  getCategoryById(id) { return this.categories.find((c) => c.id === id) || this.categories[0]; },
+  isFavorite(channelId) { return this.favorites.includes(channelId); },
   toggleFavorite(channelId) {
     const idx = this.favorites.indexOf(channelId);
-    if (idx === -1) {
-      this.favorites.unshift(channelId);
-      this.saveFavorites();
-      return true;
-    } else {
-      this.favorites.splice(idx, 1);
-      this.saveFavorites();
-      return false;
-    }
+    if (idx === -1) { this.favorites.unshift(channelId); this.saveFavorites(); return true; }
+    this.favorites.splice(idx, 1); this.saveFavorites(); return false;
   },
-
   recordRecent(channelId) {
     this.recent = [channelId, ...this.recent.filter((id) => id !== channelId)].slice(0, 12);
     this.saveRecent();
   },
-
-  getFavoriteChannels() {
-    return this.favorites.map((id) => this.getChannelById(id)).filter(Boolean);
-  },
-
-  getRecentChannels() {
-    return this.recent.map((id) => this.getChannelById(id)).filter(Boolean);
-  },
-
-  addCustomChannel(channel) {
-    this.customChannels.unshift(channel);
-    this.saveCustomChannels();
-  },
-
+  getFavoriteChannels() { return this.favorites.map((id) => this.getChannelById(id)).filter(Boolean); },
+  getRecentChannels() { return this.recent.map((id) => this.getChannelById(id)).filter(Boolean); },
+  addCustomChannel(channel) { this.customChannels.unshift(channel); this.saveCustomChannels(); },
   deleteCustomChannel(channelId) {
     this.customChannels = this.customChannels.filter((c) => c.id !== channelId);
     this.favorites = this.favorites.filter((id) => id !== channelId);
-    this.saveCustomChannels();
-    this.saveFavorites();
+    this.saveCustomChannels(); this.saveFavorites();
   },
 
-  /** Fetch one open-source iptv-org category playlist (cached per category) */
   async fetchCategoryPlaylist(catId, force = false) {
     if (catId === 'bein') {
-      await Promise.allSettled([
-        this.fetchCategoryPlaylist('sports', force),
-        this.fetchCategoryPlaylist('arabic', force)
-      ]);
+      await Promise.allSettled([this.fetchCategoryPlaylist('sports', force), this.fetchCategoryPlaylist('arabic', force)]);
       return this.getBeinChannels();
     }
+    if (catId === 'arabic_vod') return [];
 
     const cat = this.getCategoryById(catId);
     if (!cat || !cat.sourceUrl) return this.getChannelsByCategory(catId);
@@ -543,28 +675,47 @@ const DataStore = {
     const res = await fetch(cat.sourceUrl);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const text = await res.text();
-    const maxCh = catId === 'sports' || catId === 'arabic' ? 600 : 250;
-    const parsed = parseM3U(text, {
+    const maxCh = catId === 'sports' || catId === 'arabic' ? 700 : 300;
+    this.publicChannelsByCat[catId] = parseM3U(text, {
       fallbackCategory: catId,
       sourceId: `pub_${catId}`,
       autoCategorize: false,
-      maxChannels: maxCh
+      maxChannels: maxCh,
+      markArabic: catId === 'arabic' || catId === 'egypt'
     });
-
-    this.publicChannelsByCat[catId] = parsed;
     this.settings.lastSync = Date.now();
     this.saveCachedStreams();
     this.saveSettings();
     return this.getChannelsByCategory(catId);
   },
 
-  /** Fetch REAL today's & live football matches from ESPN public CORS-friendly scoreboard API */
+  /** Loads extra Arab country playlists so Movies, Kids, Sports & Entertainment are rich with Arabic channels */
+  async fetchExtraArabicFeeds(force = false) {
+    const age = Date.now() - (this.settings.lastArabSync || 0);
+    if (!force && age < 12 * 3600 * 1000 && this.publicChannelsByCat.ar_sa) return;
+    await Promise.allSettled(
+      ARABIC_COUNTRY_FEEDS.map(async (f) => {
+        const res = await fetch(f.url);
+        if (!res.ok) return;
+        const txt = await res.text();
+        this.publicChannelsByCat[`ar_${f.code}`] = parseM3U(txt, {
+          fallbackCategory: 'arabic',
+          sourceId: `pub_ar_${f.code}`,
+          autoCategorize: false,
+          maxChannels: 180,
+          markArabic: true,
+          forceCountry: f.code.toUpperCase()
+        });
+      })
+    );
+    this.settings.lastArabSync = Date.now();
+    this.saveCachedStreams();
+    this.saveSettings();
+  },
+
   async fetchRealMatches(force = false) {
     const age = Date.now() - (this.settings.lastMatchesSync || 0);
-    if (!force && this.liveMatches.length > 0 && age < 60 * 1000) {
-      return this.matches;
-    }
-
+    if (!force && this.liveMatches.length > 0 && age < 60 * 1000) return this.matches;
     this.matchesLoading = true;
     this.matchesError = '';
     const todayStr = getLocalYYYYMMDD();
@@ -573,28 +724,23 @@ const DataStore = {
 
     const results = await Promise.allSettled(
       SOCCER_LEAGUES.map(async (lg) => {
-        const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.slug}/scoreboard?dates=${todayStr}`;
-        const res = await fetch(url);
+        const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${lg.slug}/scoreboard?dates=${todayStr}`);
         if (!res.ok) return [];
         const data = await res.json();
-        const events = Array.isArray(data.events) ? data.events : [];
-        return events.map((ev) => ({ ev, leagueName: lg.name, slug: lg.slug }));
+        return (Array.isArray(data.events) ? data.events : []).map((ev) => ({ ev, leagueName: lg.name, slug: lg.slug }));
       })
     );
 
     for (const r of results) {
-      if (r.status !== 'fulfilled' || !Array.isArray(r.value)) continue;
+      if (r.status !== 'fulfilled') continue;
       for (const { ev, leagueName, slug } of r.value) {
         if (!ev || !ev.id || seenIds.has(ev.id)) continue;
         seenIds.add(ev.id);
-
         const comp = ev.competitions && ev.competitions[0];
         if (!comp || !Array.isArray(comp.competitors)) continue;
-
         const homeComp = comp.competitors.find((c) => c.homeAway === 'home') || comp.competitors[0];
         const awayComp = comp.competitors.find((c) => c.homeAway === 'away') || comp.competitors[1];
         if (!homeComp || !awayComp) continue;
-
         const state = ev.status && ev.status.type ? ev.status.type.state : 'pre';
         const status = state === 'in' ? 'live' : state === 'post' ? 'ended' : 'upcoming';
         const kickoffMs = ev.date ? new Date(ev.date).getTime() : 0;
@@ -602,11 +748,7 @@ const DataStore = {
         const bNames = [];
         if (Array.isArray(comp.broadcasts)) {
           for (const b of comp.broadcasts) {
-            if (b && Array.isArray(b.names)) {
-              for (const nm of b.names) {
-                if (nm && !bNames.includes(nm)) bNames.push(nm);
-              }
-            }
+            if (b && Array.isArray(b.names)) b.names.forEach((nm) => { if (nm && !bNames.includes(nm)) bNames.push(nm); });
           }
         }
         if (Array.isArray(comp.geoBroadcasts)) {
@@ -615,12 +757,11 @@ const DataStore = {
             if (sn && !bNames.includes(sn)) bNames.push(sn);
           }
         }
-        const broadcastName = bNames.length ? bNames[0] : 'غير محددة';
-
-        const parseColor = (c, fallback) => (c && /^[0-9a-f]{6}$/i.test(c) ? `#${c}` : fallback);
+        const parseColor = (c, fb) => (c && /^[0-9a-f]{6}$/i.test(c) ? `#${c}` : fb);
 
         collected.push({
           id: `espn_${ev.id}`,
+          eventId: String(ev.id),
           league: leagueName,
           leagueSlug: slug,
           status,
@@ -643,7 +784,7 @@ const DataStore = {
           },
           scoreHome: status === 'upcoming' ? null : Number(homeComp.score ?? 0),
           scoreAway: status === 'upcoming' ? null : Number(awayComp.score ?? 0),
-          channelName: broadcastName,
+          channelName: bNames.length ? bNames[0] : 'غير محددة',
           broadcasts: bNames,
           commentator: status === 'live' ? 'بث مباشر' : status === 'upcoming' ? 'مباراة اليوم' : 'نتيجة نهائية',
           streamUrl: '',
@@ -661,7 +802,6 @@ const DataStore = {
     } else if (results.every((r) => r.status === 'rejected')) {
       this.matchesError = 'تعذّر جلب مباريات اليوم حالياً — تحقق من اتصال الإنترنت.';
     } else {
-      // Online and responded cleanly, simply no matches scheduled today in those leagues
       this.liveMatches = [];
       this.settings.lastMatchesSync = Date.now();
       this.saveCachedMatches();
@@ -670,165 +810,88 @@ const DataStore = {
     return this.matches;
   },
 
-  /** Import a user-supplied M3U URL into custom channels + saved playlists */
+  /** Fetch real match stats, scorers/cards & lineups from ESPN summary endpoint */
+  async fetchMatchSummary(match) {
+    if (!match || !match.eventId || !match.leagueSlug) return null;
+    const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${match.leagueSlug}/summary?event=${match.eventId}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  },
+
   async importPlaylistUrl({ name, url, category = 'custom', autoCategorize = false }) {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`فشل تحميل القائمة (HTTP ${res.status})`);
     const text = await res.text();
     const sourceId = `pl_${Date.now()}`;
-    const parsed = parseM3U(text, {
-      fallbackCategory: category,
-      sourceId,
-      autoCategorize,
-      maxChannels: 800
-    });
-
-    if (!parsed.length) {
-      throw new Error('لم يتم العثور على قنوات صالحة داخل هذه القائمة');
-    }
-
+    const parsed = parseM3U(text, { fallbackCategory: category, sourceId, autoCategorize, maxChannels: 800 });
+    if (!parsed.length) throw new Error('لم يتم العثور على قنوات صالحة داخل هذه القائمة');
     const existingPl = this.playlists.find((p) => p.url === url);
     if (existingPl) {
       this.customChannels = this.customChannels.filter((c) => c.sourceId !== existingPl.id);
       this.playlists = this.playlists.filter((p) => p.id !== existingPl.id);
     }
-
-    this.playlists.unshift({
-      id: sourceId,
-      name: name || 'قائمة M3U',
-      url,
-      category,
-      count: parsed.length,
-      updatedAt: Date.now()
-    });
+    this.playlists.unshift({ id: sourceId, name: name || 'قائمة M3U', url, category, count: parsed.length, updatedAt: Date.now() });
     this.customChannels = [...parsed, ...this.customChannels];
-    this.savePlaylists();
-    this.saveCustomChannels();
+    this.savePlaylists(); this.saveCustomChannels();
     return parsed.length;
   },
 
-  /** Import raw M3U text (file upload or pasted text) */
   importRawM3U({ name, text, category = 'custom', autoCategorize = false }) {
     const sourceId = `raw_${Date.now()}`;
-    const parsed = parseM3U(text, {
-      fallbackCategory: category,
-      sourceId,
-      autoCategorize,
-      maxChannels: 800
-    });
-    if (!parsed.length) {
-      throw new Error('النص لا يحتوي على روابط بث صالحة (http/https)');
-    }
-    this.playlists.unshift({
-      id: sourceId,
-      name: name || 'قائمة محلية',
-      url: 'ملف محلي / نص مباشر',
-      category,
-      count: parsed.length,
-      updatedAt: Date.now()
-    });
+    const parsed = parseM3U(text, { fallbackCategory: category, sourceId, autoCategorize, maxChannels: 800 });
+    if (!parsed.length) throw new Error('النص لا يحتوي على روابط بث صالحة (http/https)');
+    this.playlists.unshift({ id: sourceId, name: name || 'قائمة محلية', url: 'ملف محلي / نص مباشر', category, count: parsed.length, updatedAt: Date.now() });
     this.customChannels = [...parsed, ...this.customChannels];
-    this.savePlaylists();
-    this.saveCustomChannels();
+    this.savePlaylists(); this.saveCustomChannels();
     return parsed.length;
   },
 
   deletePlaylist(playlistId) {
     this.playlists = this.playlists.filter((p) => p.id !== playlistId);
     this.customChannels = this.customChannels.filter((c) => c.sourceId !== playlistId);
-    this.savePlaylists();
-    this.saveCustomChannels();
+    this.savePlaylists(); this.saveCustomChannels();
   },
 
   async syncCustomApi(apiUrl) {
     const res = await fetch(apiUrl);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    let chCount = 0;
-    let mCount = 0;
-
+    let chCount = 0; let mCount = 0;
     if (Array.isArray(data.channels)) {
       const normalized = data.channels
         .filter((c) => c && c.name && (c.url || (Array.isArray(c.servers) && c.servers.length)))
         .map((c, idx) => ({
           id: c.id || `api_${idx}_${Date.now()}`,
-          name: String(c.name),
-          category: c.category || 'custom',
-          country: c.country || '',
-          logo: c.logo || '',
-          group: c.group || 'API',
-          isLive: c.isLive !== false,
-          sourceId: 'custom_api',
-          servers: Array.isArray(c.servers) && c.servers.length
-            ? c.servers
-            : [{ label: 'سيرفر 1', url: String(c.url) }]
+          name: String(c.name), category: c.category || 'custom', country: c.country || '',
+          logo: c.logo || '', group: c.group || 'API', isLive: c.isLive !== false, sourceId: 'custom_api',
+          servers: Array.isArray(c.servers) && c.servers.length ? c.servers : [{ label: 'سيرفر 1', url: String(c.url) }]
         }));
-      this.customChannels = [
-        ...normalized,
-        ...this.customChannels.filter((c) => c.sourceId !== 'custom_api')
-      ];
-      this.saveCustomChannels();
-      chCount = normalized.length;
+      this.customChannels = [...normalized, ...this.customChannels.filter((c) => c.sourceId !== 'custom_api')];
+      this.saveCustomChannels(); chCount = normalized.length;
     }
-
-    if (Array.isArray(data.matches)) {
-      this.customMatches = data.matches;
-      this.saveCustomMatches();
-      mCount = data.matches.length;
-    }
-
-    this.settings.apiUrl = apiUrl;
-    this.saveSettings();
+    if (Array.isArray(data.matches)) { this.customMatches = data.matches; this.saveCustomMatches(); mCount = data.matches.length; }
+    this.settings.apiUrl = apiUrl; this.saveSettings();
     return { chCount, mCount };
   },
 
-  addMatch(match) {
-    this.customMatches.unshift(match);
-    this.saveCustomMatches();
-  },
-
-  deleteMatch(matchId) {
-    this.customMatches = this.customMatches.filter((m) => m.id !== matchId);
-    this.saveCustomMatches();
-  },
+  addMatch(match) { this.customMatches.unshift(match); this.saveCustomMatches(); },
+  deleteMatch(matchId) { this.customMatches = this.customMatches.filter((m) => m.id !== matchId); this.saveCustomMatches(); },
 
   exportBackup() {
-    return {
-      app: 'Medhat TV',
-      version: 2,
-      exportedAt: new Date().toISOString(),
-      favorites: this.favorites,
-      customChannels: this.customChannels,
-      playlists: this.playlists,
-      customMatches: this.customMatches,
-      settings: this.settings
-    };
+    return { app: 'Medhat TV', version: 2, exportedAt: new Date().toISOString(), favorites: this.favorites, customChannels: this.customChannels, playlists: this.playlists, customMatches: this.customMatches, matchPins: this.matchPins, settings: this.settings };
   },
-
   importBackup(obj) {
     if (!obj || typeof obj !== 'object') throw new Error('ملف غير صالح');
     if (Array.isArray(obj.favorites)) { this.favorites = obj.favorites; this.saveFavorites(); }
     if (Array.isArray(obj.customChannels)) { this.customChannels = obj.customChannels; this.saveCustomChannels(); }
     if (Array.isArray(obj.playlists)) { this.playlists = obj.playlists; this.savePlaylists(); }
     if (Array.isArray(obj.customMatches)) { this.customMatches = obj.customMatches; this.saveCustomMatches(); }
-    if (Array.isArray(obj.matches)) { this.customMatches = obj.matches; this.saveCustomMatches(); }
-    if (obj.settings && typeof obj.settings === 'object') {
-      this.settings = Object.assign(this.settings, obj.settings);
-      this.saveSettings();
-    }
+    if (obj.matchPins && typeof obj.matchPins === 'object') { this.matchPins = obj.matchPins; this.saveMatchPins(); }
+    if (obj.settings && typeof obj.settings === 'object') { this.settings = Object.assign(this.settings, obj.settings); this.saveSettings(); }
   }
 };
 
-window.APP_VERSION = APP_VERSION;
-window.APP_VERSION_CODE = APP_VERSION_CODE;
-window.DataStore = DataStore;
-window.parseM3U = parseM3U;
-window.isBeinChannel = isBeinChannel;
-window.sortBeinChannels = sortBeinChannels;
-window.groupBeinChannels = groupBeinChannels;
-window.getBeinRegion = getBeinRegion;
-
-// ---------------- Smart Match → Exact Broadcaster Channel Matcher ----------------
 const BROADCAST_ALIASES = [
   { match: /\busa\s*net(work)?\b/i, patterns: ['usa network', 'usa hd', 'usa tv'] },
   { match: /\bnbc\b/i, patterns: ['nbc sports', 'nbc hd', 'nbc'] },
@@ -847,56 +910,22 @@ const BROADCAST_ALIASES = [
   { match: /\bbein\b/i, patterns: ['bein'] }
 ];
 
-const BEIN_COVERED_LEAGUES = new Set([
-  'eng.1', 'esp.1', 'uefa.champions', 'uefa.europa', 'fra.1', 'caf.champions'
-]);
-
-function isBeinLeagueMatch(match) {
-  if (!match) return false;
-  if (match.leagueSlug && BEIN_COVERED_LEAGUES.has(match.leagueSlug)) return true;
-  const lg = (match.league || '').toLowerCase();
-  return /إنجليزي|إسباني|فرنسي|أبطال أوروبا|الدوري الأوروبي|أبطال إفريقيا|premier|la liga|champions|ligue 1/.test(lg);
-}
-
 function getPlayableBeinPool() {
   const beinAll = DataStore.getBeinChannels();
-  // Keep strictly numbered / sports beIN channels (exclude News and Drama/Movies)
   const numberedAr = beinAll.filter((ch) => {
     const n = (ch.name || '').toLowerCase();
-    const reg = getBeinRegion(ch);
-    const isNonSport = /\b(news|drama|movie|movies|cinema|series|box\s*office|entertainment|gourmet|gurme|iz)\b/i.test(n);
-    return reg.rank === 0 && !isNonSport;
+    return getBeinRegion(ch).rank === 0 && !/\b(news|drama|movie|movies|cinema|series|box\s*office|entertainment|gourmet|gurme|iz)\b/i.test(n);
   });
-  if (numberedAr.length) return numberedAr;
-
-  const anySport = beinAll.filter((ch) => !/\b(news|drama|movie|movies|cinema|series|box\s*office)\b/i.test(ch.name || ''));
-  return anySport.length ? anySport : beinAll;
+  return numberedAr.length ? numberedAr : beinAll;
 }
 
-/**
- * Honest, ZERO-GUESSWORK match channel resolver:
- *   1. User-pinned channel for this exact match (saved in localStorage)
- *   2. Exact matching Arabic beIN SPORTS channel (ONLY if broadcaster name explicitly names it)
- *   3. Exact matching foreign beIN SPORTS channel (ONLY if explicitly named)
- *   4. Exact matching foreign broadcaster channel (e.g. USA Network, NBC Sports, ESPN, Fox Sports...)
- *   5. null → opens the fast 1-tap picker modal with beIN 1..8 + foreign options (and pins user's choice!)
- */
 function findChannelForMatch(match) {
   if (!match) return null;
-
-  // 1. User-pinned channel for this exact match ALWAYS wins!
   const pinned = DataStore.getPinnedChannel(match.id);
   if (pinned) return pinned;
-
   const allChannels = DataStore.getAllChannels();
-  const names = Array.isArray(match.broadcasts) && match.broadcasts.length
-    ? match.broadcasts
-    : (match.channelName ? [match.channelName] : []);
-
-  let bestBein = null;
-  let bestBeinScore = 0;
-  let bestForeign = null;
-  let bestForeignScore = 0;
+  const names = Array.isArray(match.broadcasts) && match.broadcasts.length ? match.broadcasts : (match.channelName ? [match.channelName] : []);
+  let bestBein = null; let bestBeinScore = 0; let bestForeign = null; let bestForeignScore = 0;
 
   for (const rawBc of names) {
     const bc = String(rawBc || '').trim();
@@ -905,41 +934,43 @@ function findChannelForMatch(match) {
     const bcClean = normalizeChannelKey(bc);
     const bcNumMatch = bcLow.match(/\b(\d{1,2})\b/);
     const bcNum = bcNumMatch ? bcNumMatch[1] : null;
-
     const aliasGroup = BROADCAST_ALIASES.find((a) => a.match.test(bcLow));
 
     for (const ch of allChannels) {
       const chLow = (ch.name || '').toLowerCase();
       const chClean = normalizeChannelKey(ch.name);
       let score = 0;
-
       if (bcClean && chClean === bcClean) score = 100;
       else if (bcLow.length >= 3 && chLow.includes(bcLow)) score = 80;
       else if (aliasGroup && aliasGroup.patterns.some((p) => chLow.includes(p))) {
         score = 60;
         if (bcNum && new RegExp(`\\b${bcNum}\\b`).test(chLow)) score += 25;
       }
-
       if (score > 0) {
         if (ch.sourceId && !String(ch.sourceId).startsWith('pub_')) score += 10;
         if (isBeinChannel(ch)) {
           if (getBeinRegion(ch).rank === 0) score += 20;
-          if (score > bestBeinScore) {
-            bestBeinScore = score;
-            bestBein = ch;
-          }
+          if (score > bestBeinScore) { bestBeinScore = score; bestBein = ch; }
         } else {
-          if (score > bestForeignScore) {
-            bestForeignScore = score;
-            bestForeign = ch;
-          }
+          if (score > bestForeignScore) { bestForeignScore = score; bestForeign = ch; }
         }
       }
     }
   }
-
-  // Exact explicit beIN match first, then exact foreign broadcaster match — NEVER guess a random beIN number!
   return bestBein || bestForeign || null;
 }
+
+window.APP_VERSION = APP_VERSION;
+window.APP_VERSION_CODE = APP_VERSION_CODE;
+window.ADMIN_API_BASE = ADMIN_API_BASE;
+window.DataStore = DataStore;
+window.parseM3U = parseM3U;
+window.isArabicChannel = isArabicChannel;
+window.sortArabicFirst = sortArabicFirst;
+window.isBeinChannel = isBeinChannel;
+window.sortBeinChannels = sortBeinChannels;
+window.groupBeinChannels = groupBeinChannels;
+window.getBeinRegion = getBeinRegion;
+window.formatCountdown = formatCountdown;
 window.findChannelForMatch = findChannelForMatch;
 window.getPlayableBeinPool = getPlayableBeinPool;
