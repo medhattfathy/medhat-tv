@@ -2,6 +2,8 @@
    Medhat TV — Data Store, Public IPTV-ORG Sources, beIN Sorter & Real Matches
    ===================================================================== */
 
+const DEFAULT_HTTPS_PROXY_URL = 'https://medhat-tv-proxy.medhat-faa2.workers.dev/?url=';
+
 const APP_VERSION = '1.4.0';
 const APP_VERSION_CODE = 140;
 
@@ -330,9 +332,9 @@ const DataStore = {
       theme: 'dark',
       autoFailover: true,
       prefer480p: false,
-      httpsProxyUrl: '',
+      httpsProxyUrl: DEFAULT_HTTPS_PROXY_URL,
       apiUrl: '',
-      updateUrl: '',
+      updateUrl: 'https://medhattfathy.github.io/medhat-tv/version.json',
       lastSync: 0,
       lastMatchesSync: 0
     },
@@ -359,6 +361,13 @@ const DataStore = {
     // Remove any legacy demo IDs from favorites/recent if present
     this.favorites = this.favorites.filter((id) => !String(id).startsWith('demo_'));
     this.recent = this.recent.filter((id) => !String(id).startsWith('demo_'));
+    // Auto-fill default Cloudflare HTTPS Proxy for existing visitors who had empty proxy saved
+    if (!this.settings.httpsProxyUrl) {
+      this.settings.httpsProxyUrl = DEFAULT_HTTPS_PROXY_URL;
+    }
+    if (!this.settings.updateUrl) {
+      this.settings.updateUrl = 'https://medhattfathy.github.io/medhat-tv/version.json';
+    }
     this.saveFavorites();
     this.saveRecent();
     this.saveSettings();
