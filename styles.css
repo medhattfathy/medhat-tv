@@ -984,6 +984,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 .health-dot.ok { background: #10b981; box-shadow: 0 0 6px #10b981; }
 .health-dot.bad { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+.health-dot.checking { background: #eab308; box-shadow: 0 0 6px #eab308; }
+.ch-row-health {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+}
+.ch-row-health.ok { background: #10b981; box-shadow: 0 0 6px #10b981; }
+.ch-row-health.bad { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+.ch-row-health.checking { background: #eab308; box-shadow: 0 0 6px #eab308; }
 .countdown-text {
   font-size: 0.72rem;
   font-weight: 800;

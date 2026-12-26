@@ -960,18 +960,51 @@ const App = {
         btn.addEventListener('click', () => { this.vodFilter = btn.dataset.vf; this.renderCategoryView(main, 'arabic_vod'); });
       });
       main.querySelectorAll('.vod-card').forEach((card) => {
-        card.addEventListener('click', () => {
+        const openVod = async () => {
           const v = items[Number(card.dataset.vodIdx)];
-          if (v) MedhatPlayer.open({ id: v.id || ('vod_' + Date.now()), name: v.title, group: v.type || 'أفلام عربية', isLive: false, servers: [{ label: 'تشغيل مباشر', url: v.url }] });
+          if (!v) return;
+          const plMatch = String(v.url || '').match(/[?&]list=(PL[a-zA-Z0-9_-]+)/);
+          if (plMatch && plMatch[1]) {
+            const pid = plMatch[1];
+            showToast('جاري تحميل قائمة الحلقات...', 'info');
+            const eps = await DataStore.fetchSeriesEpisodes(pid);
+            if (Array.isArray(eps) && eps.length > 0) {
+              const epList = eps.map((e) => ({
+                id: 'ep_' + e.id,
+                name: e.title || ('الحلقة ' + e.n),
+                shortLabel: String(e.n),
+                logo: v.poster || '',
+                group: v.title,
+                isLive: false,
+                servers: [{ label: 'YouTube', url: 'https://www.youtube.com/watch?v=' + e.id }]
+              }));
+              MedhatPlayer.open(epList[0], epList, {
+                panelLabel: 'حلقات ' + v.title,
+                openPanel: true
+              });
+              return;
+            }
+          }
+          MedhatPlayer.open({ id: v.id || ('vod_' + Date.now()), name: v.title, group: v.type || 'أفلام عربية', isLive: false, servers: [{ label: 'تشغيل مباشر', url: v.url }] });
+        };
+        card.addEventListener('click', openVod);
+        card.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            openVod();
+          }
         });
       });
       document.getElementById('vodSearchArchiveBtn').addEventListener('click', () => this.openVodSearchModal());
       return;
     }
 
-    let channels = DataStore.getChannelsByCategory(catId);
+    const allCatChannels = DataStore.getChannelsByCategory(catId);
+    let channels = allCatChannels;
+    let hiddenDeadCount = 0;
     if (DataStore.settings.hideDeadChannels) {
-      channels = channels.filter((c) => DataStore.getChannelHealth(c) !== 'bad');
+      channels = allCatChannels.filter((c) => DataStore.getChannelHealth(c) !== 'bad');
+      hiddenDeadCount = allCatChannels.length - channels.length;
     }
 
     main.innerHTML = `
@@ -986,6 +1019,9 @@ const App = {
       ${cat.id === 'bein'
         ? `<div class="info-note" style="background:rgba(124,58,237,0.12);border-color:rgba(124,58,237,0.35);color:#ddd6fe"><span style="flex-shrink:0">🟣</span><span>قنوات <strong>beIN SPORTS</strong> مرتبة — العربية أولاً (1، 2، 3...).</span></div>`
         : (cat.sourceUrl ? `<div class="info-note"><span style="flex-shrink:0">ℹ️</span><span>قنوات بث مباشر مفتوحة — في حال توقف قناة جرّب السيرفر البديل أو اضغط فحص القنوات.</span></div>` : '')}
+      ${hiddenDeadCount > 0
+        ? `<div class="info-note" style="margin-top:-6px"><span>🙈 تم إخفاء <strong>${hiddenDeadCount}</strong> قناة متوقفة.</span><button class="text-link-btn" id="showAllHiddenBtn">إظهار الكل</button></div>`
+        : ''}
       <div id="catChannelsContainer">
         ${cat.id === 'bein' && channels.length
           ? groupBeinChannels(channels)
@@ -999,6 +1035,7 @@ const App = {
                     ${grp.channels
                       .map((ch, idx) => {
                         const isFav = DataStore.isFavorite(ch.id);
+                        const health = DataStore.getChannelHealth(ch);
                         const mono = escapeHtml((ch.name || 'B').slice(0, 2).toUpperCase());
                         const logoHtml = ch.logo
                           ? `<img src="${escapeHtml(ch.logo)}" alt="${escapeHtml(ch.name)}" loading="lazy" onerror="this.parentElement.innerHTML='<span style=&quot;font-weight:800;font-size:0.78rem&quot;>${mono}</span>'">`
@@ -1013,6 +1050,7 @@ const App = {
                               <div class="ch-row-sub">${srvCount > 1 ? `${srvCount} سيرفرات متاحة` : (ch.country || 'HLS مباشر')}</div>
                             </div>
                             <div class="ch-row-actions">
+                              ${health ? `<span class="ch-row-health ${health}" title="${health === 'ok' ? 'القناة شغالة' : 'متوقفة مؤقتاً'}"></span>` : ''}
                               <button class="ch-row-fav ${isFav ? 'active' : ''}" data-fav-id="${escapeHtml(ch.id)}" aria-label="مفضلة">
                                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2">
                                   <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
@@ -1032,10 +1070,10 @@ const App = {
               ${channels.length
                 ? channels.map((ch) => this.buildChannelCardHtml(ch)).join('')
                 : `<div class="empty-state" style="grid-column:1/-1">
-                    <div class="emoji">${cat.id === 'custom' ? '📂' : '📡'}</div>
-                    <h3>${cat.id === 'custom' ? 'لا توجد قنوات مخصصة بعد' : 'جاري جلب القنوات...'}</h3>
-                    <p>${cat.id === 'custom' ? 'يمكنك استيراد قائمة M3U أو إضافة قناة برابطها مباشرة.' : 'يتم الاتصال بالمصدر العام الآن.'}</p>
-                    ${cat.id === 'custom' ? `<button class="btn btn-primary" id="emptyImportBtn">استيراد قائمة M3U</button>` : ''}
+                    <div class="emoji">${hiddenDeadCount > 0 ? '🙈' : (cat.id === 'custom' ? '📂' : '📡')}</div>
+                    <h3>${hiddenDeadCount > 0 ? 'كل القنوات الظاهرة مخفية كمتوقفة' : (cat.id === 'custom' ? 'لا توجد قنوات مخصصة بعد' : 'جاري جلب القنوات...')}</h3>
+                    <p>${hiddenDeadCount > 0 ? 'يمكنك إظهار كل القنوات أو إعادة الفحص.' : (cat.id === 'custom' ? 'يمكنك استيراد قائمة M3U أو إضافة قناة برابطها مباشرة.' : 'يتم الاتصال بالمصدر العام الآن.')}</p>
+                    ${hiddenDeadCount > 0 ? `<button class="btn btn-primary" id="emptyShowAllBtn">إظهار كل القنوات</button>` : (cat.id === 'custom' ? `<button class="btn btn-primary" id="emptyImportBtn">استيراد قائمة M3U</button>` : '')}
                   </div>`}
             </div>`}
       </div>
@@ -1049,20 +1087,68 @@ const App = {
         this.renderCategoryView(main, catId);
       });
     }
+    const showAllHandler = () => {
+      DataStore.settings.hideDeadChannels = false;
+      DataStore.saveSettings();
+      this.renderCategoryView(main, catId);
+    };
+    const showAllBtn = document.getElementById('showAllHiddenBtn');
+    if (showAllBtn) showAllBtn.addEventListener('click', showAllHandler);
+    const emptyShowAllBtn = document.getElementById('emptyShowAllBtn');
+    if (emptyShowAllBtn) emptyShowAllBtn.addEventListener('click', showAllHandler);
+
     const healthBtn = document.getElementById('catHealthBtn');
     if (healthBtn) {
       healthBtn.addEventListener('click', async () => {
         healthBtn.disabled = true;
-        const subset = channels.slice(0, 24);
+        const subset = channels.slice(0, 40);
         let okCount = 0;
-        for (let i = 0; i < subset.length; i += 4) {
-          healthBtn.textContent = 'فحص ' + Math.min(i + 4, subset.length) + '/' + subset.length + '...';
-          const batch = subset.slice(i, i + 4);
-          const res = await Promise.all(batch.map((c) => DataStore.checkChannelHealth(c)));
-          okCount += res.filter(Boolean).length;
+        let badCount = 0;
+        const updateDot = (chId, state) => {
+          const card = main.querySelector(`[data-ch-id="${CSS.escape(chId)}"]`);
+          if (!card) return;
+          if (card.classList.contains('ch-row-card')) {
+            const actions = card.querySelector('.ch-row-actions');
+            if (!actions) return;
+            let dot = actions.querySelector('.ch-row-health');
+            if (!dot) {
+              dot = document.createElement('span');
+              actions.insertBefore(dot, actions.firstChild);
+            }
+            dot.className = 'ch-row-health ' + state;
+            dot.title = state === 'ok' ? 'القناة شغالة' : (state === 'bad' ? 'متوقفة مؤقتاً' : 'جاري الفحص...');
+          } else {
+            let dot = card.querySelector('.health-dot');
+            if (!dot) {
+              dot = document.createElement('span');
+              card.appendChild(dot);
+            }
+            dot.className = 'health-dot ' + state;
+            dot.title = state === 'ok' ? 'القناة شغالة' : (state === 'bad' ? 'متوقفة مؤقتاً' : 'جاري الفحص...');
+          }
+        };
+
+        for (let i = 0; i < subset.length; i += 3) {
+          const batch = subset.slice(i, i + 3);
+          batch.forEach((c) => updateDot(c.id, 'checking'));
+          healthBtn.textContent = 'فحص ' + Math.min(i + 3, subset.length) + '/' + subset.length + '...';
+          const res = await Promise.all(
+            batch.map(async (c) => {
+              const ok = await DataStore.checkChannelHealth(c);
+              updateDot(c.id, ok ? 'ok' : 'bad');
+              return ok;
+            })
+          );
+          const batchOk = res.filter(Boolean).length;
+          okCount += batchOk;
+          badCount += batch.length - batchOk;
         }
-        showToast('تم الفحص: ' + okCount + ' شغالة من ' + subset.length + ' ✅', 'success');
-        this.renderCategoryView(main, catId);
+        healthBtn.disabled = false;
+        healthBtn.textContent = '🔍 فحص القنوات';
+        showToast('شغالة: ' + okCount + ' • متوقفة: ' + badCount + (okCount > 0 ? ' ✅' : ''), okCount > 0 ? 'success' : 'error');
+        if (DataStore.settings.hideDeadChannels) {
+          this.renderCategoryView(main, catId);
+        }
       });
     }
     const reloadBtn = document.getElementById('catReloadBtn');

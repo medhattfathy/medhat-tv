@@ -7,8 +7,8 @@ const DEFAULT_HTTPS_PROXY_URL = 'https://medhat-tv-proxy.medhat-faa2.workers.dev
 const ADMIN_API_BASE = 'https://medhat-tv-proxy.medhat-faa2.workers.dev';
 const DEFAULT_UPDATE_URL = 'https://medhattfathy.github.io/medhat-tv/version.json';
 
-const APP_VERSION = '2.1.0';
-const APP_VERSION_CODE = 210;
+const APP_VERSION = '2.2.0';
+const APP_VERSION_CODE = 220;
 
 const STORAGE_KEYS = {
   favorites: 'medhat_tv_favorites_v1',
@@ -47,7 +47,17 @@ const ARABIC_COUNTRY_FEEDS = [
   { code: 'ma', url: 'https://iptv-org.github.io/iptv/countries/ma.m3u' },
   { code: 'jo', url: 'https://iptv-org.github.io/iptv/countries/jo.m3u' },
   { code: 'lb', url: 'https://iptv-org.github.io/iptv/countries/lb.m3u' },
-  { code: 'kw', url: 'https://iptv-org.github.io/iptv/countries/kw.m3u' }
+  { code: 'kw', url: 'https://iptv-org.github.io/iptv/countries/kw.m3u' },
+  { code: 'tn', url: 'https://iptv-org.github.io/iptv/countries/tn.m3u' },
+  { code: 'dz', url: 'https://iptv-org.github.io/iptv/countries/dz.m3u' },
+  { code: 'iq', url: 'https://iptv-org.github.io/iptv/countries/iq.m3u' },
+  { code: 'bh', url: 'https://iptv-org.github.io/iptv/countries/bh.m3u' },
+  { code: 'om', url: 'https://iptv-org.github.io/iptv/countries/om.m3u' },
+  { code: 'sy', url: 'https://iptv-org.github.io/iptv/countries/sy.m3u' },
+  { code: 'sd', url: 'https://iptv-org.github.io/iptv/countries/sd.m3u' },
+  { code: 'ly', url: 'https://iptv-org.github.io/iptv/countries/ly.m3u' },
+  { code: 'ye', url: 'https://iptv-org.github.io/iptv/countries/ye.m3u' },
+  { code: 'ps', url: 'https://iptv-org.github.io/iptv/countries/ps.m3u' }
 ];
 
 const PLAYLIST_PRESETS = [
@@ -71,9 +81,9 @@ const DEFAULT_ARABIC_VOD = [
   {"id": "yt_pl_PLe_aw5YJY", "title": "مسلسل تحت السيطرة", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/14OTuNHtrjA/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLCDla6ziV2sDVp10bxd29wlCqQ6Pg", "url": "https://www.youtube.com/playlist?list=PLe_aw5YJYOAY-91FwV6yA4lm94PHAzYSb", "desc": "جميع حلقات مسلسل تحت السيطرة (30 حلقة) من YouTube."},
   {"id": "yt_pl_PLt8CyQKo2", "title": "مسلسل بدون ذكر أسماء", "kind": "series", "type": "مسلسل كامل • 28 حلقة", "year": "28 حلقة", "poster": "https://i.ytimg.com/vi/H0COQFc6uQ0/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDHFmZrDAgwcgitGK_YkgUVgNkBbA", "url": "https://www.youtube.com/playlist?list=PLt8CyQKo2AbuhMkMZZzEisfs-ilbGs3AY", "desc": "جميع حلقات مسلسل بدون ذكر أسماء (28 حلقة) من YouTube."},
   {"id": "yt_pl_PLv9ORzpkD", "title": "مسلسل ونوس", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/fi_qsOF3rYg/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDJdcMOjy-l_EHMc3FH_aCgT4YXlg", "url": "https://www.youtube.com/playlist?list=PLv9ORzpkDtFNuD1a0hj-17NKJ1AgEHgS3", "desc": "جميع حلقات مسلسل ونوس (30 حلقة) من YouTube."},
-  {"id": "yt_pl_PLWxXeIVlF", "title": "مسلسل المال والبنون — الجزء 1", "kind": "series", "type": "مسلسل كامل • 21 حلقة", "year": "21 حلقة", "poster": "https://i.ytimg.com/vi/P0j1gYsGVwg/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDyqvxkWYgD4BKYameaGddhbPe6zQ", "url": "https://www.youtube.com/playlist?list=PLWxXeIVlFzP6WaeY20kE2AIV1M9ysKq6H", "desc": "جميع حلقات مسلسل المال والبنون — الجزء 1 (21 حلقة) من YouTube."},
-  {"id": "yt_pl_PLWxXeIVlF", "title": "مسلسل الضوء الشارد", "kind": "series", "type": "مسلسل كامل • 31 حلقة", "year": "31 حلقة", "poster": "https://i.ytimg.com/vi/urCAZrFyqHs/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLBsbeIu2lW-d0Nv1r4Sk2o57OzYcA", "url": "https://www.youtube.com/playlist?list=PLWxXeIVlFzP6ufH74w7xFPloNMAQiwvTg", "desc": "جميع حلقات مسلسل الضوء الشارد (31 حلقة) من YouTube."},
-  {"id": "yt_pl_PLWxXeIVlF", "title": "مسلسل أرابيسك", "kind": "series", "type": "مسلسل كامل • 42 حلقة", "year": "42 حلقة", "poster": "https://i.ytimg.com/vi/UmUzgC_iUtU/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLA4hAUhu4LIeD9OlQmlO0Wyah9TLA", "url": "https://www.youtube.com/playlist?list=PLWxXeIVlFzP7wne0syJChLD3ktq8Z1b0k", "desc": "جميع حلقات مسلسل أرابيسك (42 حلقة) من YouTube."},
+  {"id": "yt_pl_PLWxXeIVlFzP6WaeY20kE2AIV1M9ysKq6H", "title": "مسلسل المال والبنون — الجزء 1", "kind": "series", "type": "مسلسل كامل • 21 حلقة", "year": "21 حلقة", "poster": "https://i.ytimg.com/vi/P0j1gYsGVwg/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDyqvxkWYgD4BKYameaGddhbPe6zQ", "url": "https://www.youtube.com/playlist?list=PLWxXeIVlFzP6WaeY20kE2AIV1M9ysKq6H", "desc": "جميع حلقات مسلسل المال والبنون — الجزء 1 (21 حلقة) من YouTube."},
+  {"id": "yt_pl_PLWxXeIVlFzP6ufH74w7xFPloNMAQiwvTg", "title": "مسلسل الضوء الشارد", "kind": "series", "type": "مسلسل كامل • 31 حلقة", "year": "31 حلقة", "poster": "https://i.ytimg.com/vi/urCAZrFyqHs/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLBsbeIu2lW-d0Nv1r4Sk2o57OzYcA", "url": "https://www.youtube.com/playlist?list=PLWxXeIVlFzP6ufH74w7xFPloNMAQiwvTg", "desc": "جميع حلقات مسلسل الضوء الشارد (31 حلقة) من YouTube."},
+  {"id": "yt_pl_PLWxXeIVlFzP7wne0syJChLD3ktq8Z1b0k", "title": "مسلسل أرابيسك", "kind": "series", "type": "مسلسل كامل • 42 حلقة", "year": "42 حلقة", "poster": "https://i.ytimg.com/vi/UmUzgC_iUtU/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLA4hAUhu4LIeD9OlQmlO0Wyah9TLA", "url": "https://www.youtube.com/playlist?list=PLWxXeIVlFzP7wne0syJChLD3ktq8Z1b0k", "desc": "جميع حلقات مسلسل أرابيسك (42 حلقة) من YouTube."},
   {"id": "yt_pl_PLHbd0Adnz", "title": "مسلسل الصياد", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/Ek4K4STZ3lY/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLCoW5SOmaRFhWvmJAts7sBynlHr6A", "url": "https://www.youtube.com/playlist?list=PLHbd0AdnzwrjAQRBJ8HosLww_R5NY5ct5", "desc": "جميع حلقات مسلسل الصياد (30 حلقة) من YouTube."},
   {"id": "yt_pl_PLUL-sctdH", "title": "مسلسل 30 يوم", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/rhCFgNDt11Q/hq720.jpg?sqp=-oaymwEdCNAFEJQDSFryq4qpAw8IARUAAIhCGAHtAWZmZkI=&rs=AOn4CLCubN67OgOTiYs8CcA64jODrUjH7g", "url": "https://www.youtube.com/playlist?list=PLUL-sctdHyuh-rS44YKYDkDPXpTrIswzn", "desc": "جميع حلقات مسلسل 30 يوم (30 حلقة) من YouTube."},
   {"id": "yt_pl_PL3C44W4Wf", "title": "مسلسل الرجل العناب", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/tvfilm_banner/PL3C44W4WfEocyK595yKR7pOGEsSeyA6Kf/16_9_.jpg?sqp=CMHFwNkG-oaymwEICIAKENAFSFqi85f_AwYIhJaL1AY=&rs=AOn4CLDfUlq8qb_7nAU4OyBRETdrYGTaCg", "url": "https://www.youtube.com/playlist?list=PL3C44W4WfEocyK595yKR7pOGEsSeyA6Kf", "desc": "جميع حلقات مسلسل الرجل العناب (30 حلقة) من YouTube."},
@@ -82,9 +92,9 @@ const DEFAULT_ARABIC_VOD = [
   {"id": "yt_pl_PLhcfSUzsA", "title": "مسلسل رقم مجهول", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/jqgINd_oZSU/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLCcUO7Sra8TB00IUV7V6gLywfXZxg", "url": "https://www.youtube.com/playlist?list=PLhcfSUzsA1nsDzWSJCE0gDE8Io0u2mhSU", "desc": "جميع حلقات مسلسل رقم مجهول (30 حلقة) من YouTube."},
   {"id": "yt_pl_PL7ax4TChq", "title": "مسلسل المواطن X", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/urWhHWp4AuM/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDkYyEbf8oIyUNK8hCJ97P47a0yTA", "url": "https://www.youtube.com/playlist?list=PL7ax4TChqtOk80SnkxHEhg_vrVT-IPx7Q", "desc": "جميع حلقات مسلسل المواطن X (30 حلقة) من YouTube."},
   {"id": "yt_pl_PLoooqPoxR", "title": "مسلسل نيللي وشريهان", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/dHtY6rPChJU/hqdefault.jpg?sqp=-oaymwEXCOADEI4CSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDxaybfXbHKrDNpWZ7zRyPlhqgzcw", "url": "https://www.youtube.com/playlist?list=PLoooqPoxRcqdlVHpij7hbL2QiGAX3ToxG", "desc": "جميع حلقات مسلسل نيللي وشريهان (30 حلقة) من YouTube."},
-  {"id": "yt_pl_PLWxXeIVlF", "title": "مسلسل لن أعيش في جلباب أبي", "kind": "series", "type": "مسلسل كامل • 36 حلقة", "year": "36 حلقة", "poster": "https://i.ytimg.com/vi/mWiw2G4eA3E/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDW2Ac7xM34S18L8xjjJ2L9hMOewQ", "url": "https://www.youtube.com/playlist?list=PLWxXeIVlFzP7-v_wb0uRl4uJLAtUdKVwy", "desc": "جميع حلقات مسلسل لن أعيش في جلباب أبي (36 حلقة) من YouTube."},
+  {"id": "yt_pl_PLWxXeIVlFzP7-v_wb0uRl4uJLAtUdKVwy", "title": "مسلسل لن أعيش في جلباب أبي", "kind": "series", "type": "مسلسل كامل • 36 حلقة", "year": "36 حلقة", "poster": "https://i.ytimg.com/vi/mWiw2G4eA3E/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDW2Ac7xM34S18L8xjjJ2L9hMOewQ", "url": "https://www.youtube.com/playlist?list=PLWxXeIVlFzP7-v_wb0uRl4uJLAtUdKVwy", "desc": "جميع حلقات مسلسل لن أعيش في جلباب أبي (36 حلقة) من YouTube."},
   {"id": "yt_pl_PLMM16cxm2", "title": "مسلسل عايزة أتجوز", "kind": "series", "type": "مسلسل كامل • 30 حلقة", "year": "30 حلقة", "poster": "https://i.ytimg.com/vi/HHXQqCtAL8Y/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLCc9wWsPB4xe3E2ripwevp7S5gLPg", "url": "https://www.youtube.com/playlist?list=PLMM16cxm2tg1daAQbroCc4_iHMlmvp7-g", "desc": "جميع حلقات مسلسل عايزة أتجوز (30 حلقة) من YouTube."},
-  {"id": "yt_pl_PLWxXeIVlF", "title": "مسلسل حديث الصباح والمساء", "kind": "series", "type": "مسلسل كامل • 28 حلقة", "year": "28 حلقة", "poster": "https://i.ytimg.com/vi/YhkrV4LZew0/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDAt0DtB2-ZuTG2BN_a7fm7EE-7fA", "url": "https://www.youtube.com/playlist?list=PLWxXeIVlFzP5F-QScX7kKwa9iOafPXDvc", "desc": "جميع حلقات مسلسل حديث الصباح والمساء (28 حلقة) من YouTube."},
+  {"id": "yt_pl_PLWxXeIVlFzP5F-QScX7kKwa9iOafPXDvc", "title": "مسلسل حديث الصباح والمساء", "kind": "series", "type": "مسلسل كامل • 28 حلقة", "year": "28 حلقة", "poster": "https://i.ytimg.com/vi/YhkrV4LZew0/hq720.jpg?sqp=-oaymwEXCNAFEJQDSFryq4qpAwkIARUAAIhCGAE=&rs=AOn4CLDAt0DtB2-ZuTG2BN_a7fm7EE-7fA", "url": "https://www.youtube.com/playlist?list=PLWxXeIVlFzP5F-QScX7kKwa9iOafPXDvc", "desc": "جميع حلقات مسلسل حديث الصباح والمساء (28 حلقة) من YouTube."},
   {
     id: 'vod_risalah_1976',
     title: 'فيلم الرسالة (1976)',
@@ -578,20 +588,20 @@ const DataStore = {
     return entry.ok ? 'ok' : 'bad';
   },
 
+  // ---- Real server-side Stream Health Check (via Cloudflare Worker /health — zero CORS bugs!) ----
   async checkChannelHealth(ch) {
     if (!ch || !ch.servers || !ch.servers[0]) return false;
     const rawUrl = ch.servers[0].url;
-    const isHttpsPage = location.protocol === 'https:';
-    const proxy = (this.settings.httpsProxyUrl || '').trim();
-    const checkUrl = (isHttpsPage && /^http:\/\//i.test(rawUrl) && proxy)
-      ? `${proxy}${encodeURIComponent(rawUrl)}`
-      : rawUrl;
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 5000);
+    const timer = setTimeout(() => ctrl.abort(), 11000);
     let ok = false;
     try {
-      const res = await fetch(checkUrl, { method: 'GET', headers: { Range: 'bytes=0-128' }, signal: ctrl.signal });
-      ok = res.ok || res.status === 206;
+      const apiUrl = `${ADMIN_API_BASE}/health?url=${encodeURIComponent(rawUrl)}`;
+      const res = await fetch(apiUrl, { signal: ctrl.signal, cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        ok = Boolean(data && data.ok);
+      }
     } catch {
       ok = false;
     } finally {
@@ -600,6 +610,21 @@ const DataStore = {
     this.healthCache[rawUrl] = { ok, ts: Date.now() };
     this.saveHealthCache();
     return ok;
+  },
+
+  // ---- Lazy-loaded Episode Lists for all 22 Full YouTube Series ----
+  episodesMap: null,
+  async fetchSeriesEpisodes(playlistId) {
+    if (!playlistId) return [];
+    if (!this.episodesMap) {
+      try {
+        const res = await fetch('./episodes.json?v=23');
+        this.episodesMap = res.ok ? await res.json() : {};
+      } catch {
+        this.episodesMap = {};
+      }
+    }
+    return this.episodesMap[playlistId] || [];
   },
 
   // ---- Channels Getters (Arabic-FIRST everywhere!) ----
@@ -760,9 +785,12 @@ const DataStore = {
   /** Loads extra Arab country playlists so Movies, Kids, Sports & Entertainment are rich with Arabic channels */
   async fetchExtraArabicFeeds(force = false) {
     const age = Date.now() - (this.settings.lastArabSync || 0);
-    if (!force && age < 12 * 3600 * 1000 && this.publicChannelsByCat.ar_sa) return;
+    const feedsToFetch = (force || age >= 12 * 3600 * 1000)
+      ? ARABIC_COUNTRY_FEEDS
+      : ARABIC_COUNTRY_FEEDS.filter((f) => !this.publicChannelsByCat[`ar_${f.code}`]);
+    if (!feedsToFetch.length) return;
     await Promise.allSettled(
-      ARABIC_COUNTRY_FEEDS.map(async (f) => {
+      feedsToFetch.map(async (f) => {
         const res = await fetch(f.url);
         if (!res.ok) return;
         const txt = await res.text();

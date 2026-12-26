@@ -200,7 +200,7 @@ const MedhatPlayer = {
     return { url: u, proxied: false, blockedMixed: isHttpsPage && isHttpStream };
   },
 
-  open(channel, playlist = []) {
+  open(channel, playlist = [], options = {}) {
     if (!channel || !channel.servers || !channel.servers.length) {
       window.showToast && window.showToast('لا يوجد رابط بث متاح لهذه القناة', 'error');
       return;
@@ -209,6 +209,7 @@ const MedhatPlayer = {
     this.currentChannel = channel;
     this.playlist = playlist.length ? playlist : [channel];
     this.currentIndex = Math.max(0, this.playlist.findIndex((c) => c.id === channel.id));
+    this.panelLabel = options.panelLabel || '';
 
     let startSrv = 0;
     const isHttpsPage = location.protocol === 'https:';
@@ -240,6 +241,9 @@ const MedhatPlayer = {
     this.syncFavUI();
     this.showControls();
     this.startStatsLoop();
+    if (options.openPanel && this.playlist.length > 1) {
+      this.el.zapPanel.classList.remove('hidden');
+    }
     this.loadServer(startSrv);
   },
 
@@ -484,13 +488,15 @@ const MedhatPlayer = {
   renderZapList() {
     const list = this.playlist || [];
     const esc = window.escapeHtml || ((x) => x);
-    this.el.zapTitle.textContent = `قائمة القنوات (${list.length})`;
+    this.el.zapTitle.textContent = this.panelLabel
+      ? `${this.panelLabel} (${list.length})`
+      : `قائمة القنوات (${list.length})`;
     this.el.zapList.innerHTML = list
       .map((ch, idx) => {
         const active = this.currentChannel && ch.id === this.currentChannel.id;
         const logoHtml = ch.logo
           ? `<img src="${esc(ch.logo)}" alt="" loading="lazy" onerror="this.remove()">`
-          : esc((ch.name || 'TV').slice(0, 2).toUpperCase());
+          : esc(ch.shortLabel || (ch.name || 'TV').slice(0, 2).toUpperCase());
         return `<button class="zap-item ${active ? 'active' : ''}" data-idx="${idx}">
           <div class="zap-logo">${logoHtml}</div>
           <div class="zap-name">${esc(ch.name)}</div>
@@ -503,10 +509,15 @@ const MedhatPlayer = {
         const idx = parseInt(btn.dataset.idx, 10);
         const ch = this.playlist[idx];
         if (ch) {
-          this.open(ch, this.playlist);
+          this.open(ch, this.playlist, { panelLabel: this.panelLabel, openPanel: !this.el.zapPanel.classList.contains('hidden') });
         }
       });
     });
+
+    const activeBtn = this.el.zapList.querySelector('.zap-item.active');
+    if (activeBtn) {
+      setTimeout(() => activeBtn.scrollIntoView({ block: 'nearest' }), 30);
+    }
   },
 
   toggleZapPanel() {
@@ -516,7 +527,10 @@ const MedhatPlayer = {
   stepChannel(dir) {
     if (!this.playlist || this.playlist.length < 2) return;
     const nextIdx = (this.currentIndex + dir + this.playlist.length) % this.playlist.length;
-    this.open(this.playlist[nextIdx], this.playlist);
+    this.open(this.playlist[nextIdx], this.playlist, {
+      panelLabel: this.panelLabel,
+      openPanel: !this.el.zapPanel.classList.contains('hidden')
+    });
   },
 
   togglePlay() {
