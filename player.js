@@ -1,0 +1,668 @@
+/* =====================================================================
+   Medhat TV — Built-in Pro Video Player (HLS.js + Native + MP4 + YouTube)
+   Zero external player download required!
+   ===================================================================== */
+
+const ASPECT_MODES = [
+  { key: 'contain', label: 'ملائمة', cls: '' },
+  { key: 'cover', label: 'ملء', cls: 'fit-cover' },
+  { key: 'fill', label: 'تمديد', cls: 'fit-fill' }
+];
+
+function extractYouTubeEmbedUrl(url) {
+  if (!url) return null;
+  let m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/live\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/);
+  if (m && m[1]) {
+    return `https://www.youtube.com/embed/${m[1]}?autoplay=1&rel=0&playsinline=1`;
+  }
+  return null;
+}
+
+function formatTime(sec) {
+  if (!isFinite(sec) || sec < 0) return '00:00';
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = Math.floor(sec % 60);
+  if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+const MedhatPlayer = {
+  hls: null,
+  currentChannel: null,
+  playlist: [],
+  currentIndex: -1,
+  serverIndex: 0,
+  aspectIdx: 0,
+  hideTimer: null,
+  isOpen: false,
+  isDesktopFs: false,
+  lastTapTime: 0,
+  onFavChange: null,
+
+  init() {
+    this.el = {
+      overlay: document.getElementById('playerOverlay'),
+      stage: document.getElementById('playerStage'),
+      video: document.getElementById('videoEl'),
+      embed: document.getElementById('embedEl'),
+      controls: document.getElementById('playerControls'),
+      loader: document.getElementById('playerLoader'),
+      loaderText: document.getElementById('playerLoaderText'),
+      error: document.getElementById('playerError'),
+      errorTitle: document.getElementById('playerErrorTitle'),
+      errorMsg: document.getElementById('playerErrorMsg'),
+      retryBtn: document.getElementById('playerRetryBtn'),
+      nextServerErrBtn: document.getElementById('playerNextServerBtn'),
+      nextChannelErrBtn: document.getElementById('playerNextChannelBtn'),
+      closeBtn: document.getElementById('playerCloseBtn'),
+      title: document.getElementById('playerTitle'),
+      meta: document.getElementById('playerMeta'),
+      favBtn: document.getElementById('playerFavBtn'),
+      zapToggleBtn: document.getElementById('playerZapToggleBtn'),
+      zapPanel: document.getElementById('playerZapPanel'),
+      zapCloseBtn: document.getElementById('zapCloseBtn'),
+      zapTitle: document.getElementById('zapPanelTitle'),
+      zapList: document.getElementById('zapChannelList'),
+      playBtn: document.getElementById('playerPlayBtn'),
+      playIcon: document.getElementById('playIcon'),
+      pauseIcon: document.getElementById('pauseIcon'),
+      seekBackBtn: document.getElementById('playerSeekBackBtn'),
+      seekFwdBtn: document.getElementById('playerSeekFwdBtn'),
+      serversRow: document.getElementById('playerServersRow'),
+      seekRow: document.getElementById('playerSeekRow'),
+      seekBar: document.getElementById('playerSeekBar'),
+      timeCur: document.getElementById('playerTimeCurrent'),
+      timeDur: document.getElementById('playerTimeDuration'),
+      muteBtn: document.getElementById('playerMuteBtn'),
+      volOnIcon: document.getElementById('volOnIcon'),
+      volOffIcon: document.getElementById('volOffIcon'),
+      volume: document.getElementById('playerVolume'),
+      prevChBtn: document.getElementById('playerPrevChBtn'),
+      nextChBtn: document.getElementById('playerNextChBtn'),
+      qualityBtn: document.getElementById('playerQualityBtn'),
+      qualityLabel: document.getElementById('playerQualityLabel'),
+      qualityPopup: document.getElementById('playerQualityPopup'),
+      aspectBtn: document.getElementById('playerAspectBtn'),
+      pipBtn: document.getElementById('playerPipBtn'),
+      castBtn: document.getElementById('playerCastBtn'),
+      fsBtn: document.getElementById('playerFullscreenBtn'),
+      fsEnterIcon: document.getElementById('fsEnterIcon'),
+      fsExitIcon: document.getElementById('fsExitIcon')
+    };
+
+    this.bindEvents();
+  },
+
+  bindEvents() {
+    const e = this.el;
+    const v = e.video;
+
+    e.closeBtn.addEventListener('click', () => this.close());
+    e.playBtn.addEventListener('click', () => this.togglePlay());
+    e.seekBackBtn.addEventListener('click', () => this.seekBy(-10));
+    e.seekFwdBtn.addEventListener('click', () => this.seekBy(10));
+    e.muteBtn.addEventListener('click', () => this.toggleMute());
+    e.volume.addEventListener('input', () => {
+      v.volume = parseFloat(e.volume.value);
+      v.muted = v.volume === 0;
+      this.syncVolumeUI();
+    });
+
+    e.seekBar.addEventListener('input', () => {
+      if (isFinite(v.duration) && v.duration > 0) {
+        v.currentTime = (parseFloat(e.seekBar.value) / 100) * v.duration;
+      }
+    });
+
+    e.aspectBtn.addEventListener('click', () => this.cycleAspect());
+    e.pipBtn.addEventListener('click', () => this.togglePiP());
+    e.castBtn.addEventListener('click', () => this.triggerCast());
+    e.fsBtn.addEventListener('click', () => this.toggleFullscreen());
+    e.favBtn.addEventListener('click', () => this.toggleFavorite());
+    e.prevChBtn.addEventListener('click', () => this.stepChannel(-1));
+    e.nextChBtn.addEventListener('click', () => this.stepChannel(1));
+    e.zapToggleBtn.addEventListener('click', () => this.toggleZapPanel());
+    e.zapCloseBtn.addEventListener('click', () => e.zapPanel.classList.add('hidden'));
+
+    e.qualityBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      e.qualityPopup.classList.toggle('hidden');
+    });
+
+    e.retryBtn.addEventListener('click', () => this.loadServer(this.serverIndex));
+    e.nextServerErrBtn.addEventListener('click', () => this.tryNextServer());
+    e.nextChannelErrBtn.addEventListener('click', () => this.stepChannel(1));
+
+    // Toggle controls on tap / show on mousemove
+    e.stage.addEventListener('mousemove', () => this.showControls());
+    e.stage.addEventListener('click', (ev) => {
+      if (ev.target.closest('button, input, .quality-popup, .player-error')) return;
+      e.qualityPopup.classList.add('hidden');
+      const now = Date.now();
+      if (now - this.lastTapTime < 280) {
+        const rect = e.stage.getBoundingClientRect();
+        const relX = (ev.clientX - rect.left) / rect.width;
+        if (relX < 0.35) this.seekBy(-10);
+        else if (relX > 0.65) this.seekBy(10);
+        else this.togglePlay();
+      } else {
+        if (e.controls.classList.contains('idle')) this.showControls();
+        else this.hideControlsNow();
+      }
+      this.lastTapTime = now;
+    });
+
+    // Video lifecycle events
+    v.addEventListener('waiting', () => this.setLoading(true, 'جاري التخزين المؤقت...'));
+    v.addEventListener('loadstart', () => this.setLoading(true, 'جاري الاتصال بالبث...'));
+    v.addEventListener('canplay', () => this.setLoading(false));
+    v.addEventListener('playing', () => {
+      this.setLoading(false);
+      e.error.classList.add('hidden');
+      this.syncPlayUI();
+    });
+    v.addEventListener('pause', () => this.syncPlayUI());
+    v.addEventListener('volumechange', () => this.syncVolumeUI());
+    v.addEventListener('timeupdate', () => this.syncSeekUI());
+    v.addEventListener('durationchange', () => this.syncSeekUI());
+    v.addEventListener('error', () => {
+      if (!this.isOpen || !e.embed.classList.contains('hidden')) return;
+      this.handleStreamError('تعذّر فك ترميز البث أو الرابط لا يستجيب.');
+    });
+
+    document.addEventListener('fullscreenchange', () => this.syncFullscreenUI());
+    document.addEventListener('keydown', (ev) => this.handleKeydown(ev));
+  },
+
+  open(channel, playlist = []) {
+    if (!channel || !channel.servers || !channel.servers.length) {
+      window.showToast && window.showToast('لا يوجد رابط بث متاح لهذه القناة', 'error');
+      return;
+    }
+
+    this.currentChannel = channel;
+    this.playlist = playlist.length ? playlist : [channel];
+    this.currentIndex = Math.max(0, this.playlist.findIndex((c) => c.id === channel.id));
+    // If Data Saver (480p) is enabled, automatically pick a 480p/360p/SD server if the channel has one!
+    let startSrv = 0;
+    if (DataStore.settings.prefer480p && channel.servers.length > 1) {
+      const idx480 = channel.servers.findIndex((s) => /\b(480p|576p|360p|sd)\b/i.test(`${s.quality || ''} ${s.label || ''} ${s.url || ''}`));
+      if (idx480 !== -1) startSrv = idx480;
+    }
+    this.serverIndex = startSrv;
+    this.isOpen = true;
+
+    this.el.overlay.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+
+    DataStore.recordRecent(channel.id);
+    this.renderMeta();
+    this.renderServers();
+    this.renderZapList();
+    this.syncFavUI();
+    this.showControls();
+    this.loadServer(startSrv);
+  },
+
+  close() {
+    this.isOpen = false;
+    this.destroyStream();
+    this.el.overlay.classList.add('hidden');
+    this.el.zapPanel.classList.add('hidden');
+    this.el.qualityPopup.classList.add('hidden');
+    document.body.style.overflow = '';
+    if (this.isDesktopFs && window.pywebview && window.pywebview.api && window.pywebview.api.set_fullscreen) {
+      window.pywebview.api.set_fullscreen(false).catch(() => {});
+      this.isDesktopFs = false;
+      this.syncFullscreenUI();
+    } else if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    }
+    try {
+      if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+    } catch {}
+    clearTimeout(this.hideTimer);
+  },
+
+  destroyStream() {
+    if (this.hls) {
+      try { this.hls.destroy(); } catch {}
+      this.hls = null;
+    }
+    this.el.video.pause();
+    this.el.video.removeAttribute('src');
+    this.el.video.load();
+    this.el.embed.src = 'about:blank';
+    this.el.embed.classList.add('hidden');
+    this.el.video.classList.remove('hidden');
+  },
+
+  loadServer(index) {
+    const ch = this.currentChannel;
+    if (!ch || !ch.servers[index]) return;
+
+    this.serverIndex = index;
+    const server = ch.servers[index];
+    const url = server.url.trim();
+
+    this.destroyStream();
+    this.el.error.classList.add('hidden');
+    this.el.qualityPopup.classList.add('hidden');
+    this.el.qualityLabel.textContent = 'تلقائي';
+    this.el.qualityBtn.classList.add('hidden');
+    this.setLoading(true, `جاري تشغيل ${server.label || 'السيرفر'}...`);
+    this.renderServers();
+    this.renderMeta();
+
+    // 1) YouTube embed support
+    const ytEmbed = extractYouTubeEmbedUrl(url);
+    if (ytEmbed) {
+      this.el.video.classList.add('hidden');
+      this.el.embed.classList.remove('hidden');
+      this.el.embed.src = ytEmbed;
+      this.setLoading(false);
+      this.el.controls.classList.remove('idle');
+      return;
+    }
+
+    const isHls = /\.m3u8(\?|$|#)/i.test(url) || url.includes('/hls/') || url.includes('manifest');
+
+    // 2) HLS.js built-in engine
+    if (isHls && window.Hls && Hls.isSupported()) {
+      const hls = new Hls({
+        enableWorker: true,
+        lowLatencyMode: true,
+        backBufferLength: 30,
+        maxBufferLength: 30
+      });
+      this.hls = hls;
+
+      hls.loadSource(url);
+      hls.attachMedia(this.el.video);
+
+      hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
+        this.buildQualityMenu(data.levels || []);
+        this.el.video.play().catch(() => {
+          this.setLoading(false);
+        });
+      });
+
+      hls.on(Hls.Events.LEVEL_SWITCHED, (_, data) => {
+        if (hls.autoLevelEnabled) {
+          const lvl = hls.levels[data.level];
+          this.el.qualityLabel.textContent = lvl && lvl.height ? `تلقائي (${lvl.height}p)` : 'تلقائي';
+        }
+      });
+
+      hls.on(Hls.Events.ERROR, (_, data) => {
+        if (!data.fatal) return;
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+          if (DataStore.settings.autoFailover && this.serverIndex + 1 < ch.servers.length) {
+            window.showToast && window.showToast('جاري التبديل تلقائياً للسيرفر الاحتياطي...');
+            this.loadServer(this.serverIndex + 1);
+            return;
+          }
+          this.handleStreamError('تعذّر الوصول لرابط البث — قد يكون السيرفر متوقفاً أو محجوباً بسياسة CORS.');
+        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+          hls.recoverMediaError();
+        } else {
+          this.handleStreamError('حدث خطأ أثناء تشغيل البث داخل المشغل.');
+        }
+      });
+      return;
+    }
+
+    // 3) Native HLS (Safari/iOS) or direct MP4/WebM
+    this.el.video.src = url;
+    this.el.video.play().catch(() => {
+      this.setLoading(false);
+    });
+  },
+
+  handleStreamError(message) {
+    this.setLoading(false);
+    const ch = this.currentChannel;
+    const hasNextServer = ch && ch.servers && this.serverIndex + 1 < ch.servers.length;
+    this.el.errorTitle.textContent = 'تعذّر تشغيل هذا السيرفر';
+    this.el.errorMsg.textContent = message;
+    this.el.nextServerErrBtn.classList.toggle('hidden', !hasNextServer);
+    this.el.error.classList.remove('hidden');
+    this.showControls();
+  },
+
+  tryNextServer() {
+    const ch = this.currentChannel;
+    if (!ch || !ch.servers) return;
+    const next = (this.serverIndex + 1) % ch.servers.length;
+    this.loadServer(next);
+  },
+
+  buildQualityMenu(levels) {
+    if (!levels || levels.length < 2) {
+      this.el.qualityBtn.classList.add('hidden');
+      return;
+    }
+    this.el.qualityBtn.classList.remove('hidden');
+    const items = [{ label: 'تلقائي (Auto)', level: -1 }];
+    const seen = new Set();
+    let best480Idx = -1;
+    let best480Diff = Infinity;
+
+    levels
+      .map((l, idx) => ({ height: l.height || 0, bitrate: l.bitrate || 0, idx }))
+      .sort((a, b) => b.height - a.height)
+      .forEach((l) => {
+        const key = l.height || l.bitrate;
+        if (seen.has(key)) return;
+        seen.add(key);
+        let label = '';
+        if (l.height >= 1080) label = `${l.height}p FHD`;
+        else if (l.height >= 720) label = `${l.height}p HD`;
+        else if (l.height >= 460 && l.height <= 500) label = `${l.height}p (توفير نت)`;
+        else if (l.height > 0) label = `${l.height}p (خفيفة)`;
+        else label = `${Math.round(l.bitrate / 1000)} kbps`;
+        items.push({ label, level: l.idx, height: l.height });
+
+        if (l.height > 0 && l.height <= 500) {
+          const diff = Math.abs(l.height - 480);
+          if (diff < best480Diff) {
+            best480Diff = diff;
+            best480Idx = l.idx;
+          }
+        }
+      });
+
+    // Auto-select 480p (or closest lower level) when "تفضيل 480p" setting is ON
+    let activeLevel = -1;
+    if (DataStore.settings.prefer480p && best480Idx !== -1 && this.hls) {
+      this.hls.currentLevel = best480Idx;
+      activeLevel = best480Idx;
+      const chosen = items.find((x) => x.level === best480Idx);
+      if (chosen) this.el.qualityLabel.textContent = `${chosen.height}p`;
+    }
+
+    this.el.qualityPopup.innerHTML = items
+      .map(
+        (it) =>
+          `<button class="quality-option ${it.level === activeLevel ? 'active' : ''}" data-level="${it.level}">
+            <span>${it.label}</span>
+          </button>`
+      )
+      .join('');
+
+    this.el.qualityPopup.querySelectorAll('.quality-option').forEach((btn) => {
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const lvl = parseInt(btn.dataset.level, 10);
+        if (this.hls) this.hls.currentLevel = lvl;
+        this.el.qualityPopup.querySelectorAll('.quality-option').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.el.qualityLabel.textContent = lvl === -1 ? 'تلقائي' : btn.textContent.trim();
+        this.el.qualityPopup.classList.add('hidden');
+      });
+    });
+  },
+
+  renderMeta() {
+    const ch = this.currentChannel;
+    if (!ch) return;
+    const srv = ch.servers[this.serverIndex] || ch.servers[0];
+    this.el.title.textContent = ch.name;
+    this.el.meta.textContent = `${srv.label || 'سيرفر ' + (this.serverIndex + 1)} • ${ch.group || 'بث مدمج'}`;
+  },
+
+  renderServers() {
+    const ch = this.currentChannel;
+    if (!ch || !ch.servers) return;
+    this.el.serversRow.innerHTML = ch.servers
+      .map(
+        (s, idx) =>
+          `<button class="server-chip ${idx === this.serverIndex ? 'active' : ''}" data-srv="${idx}">
+            ${window.escapeHtml ? window.escapeHtml(s.label || `سيرفر ${idx + 1}`) : (s.label || `سيرفر ${idx + 1}`)}
+          </button>`
+      )
+      .join('');
+    this.el.serversRow.querySelectorAll('.server-chip').forEach((btn) => {
+      btn.addEventListener('click', () => this.loadServer(parseInt(btn.dataset.srv, 10)));
+    });
+  },
+
+  renderZapList() {
+    const list = this.playlist || [];
+    const esc = window.escapeHtml || ((x) => x);
+    this.el.zapTitle.textContent = `قائمة القنوات (${list.length})`;
+    this.el.zapList.innerHTML = list
+      .map((ch, idx) => {
+        const active = this.currentChannel && ch.id === this.currentChannel.id;
+        const logoHtml = ch.logo
+          ? `<img src="${esc(ch.logo)}" alt="" loading="lazy" onerror="this.remove()">`
+          : esc((ch.name || 'TV').slice(0, 2).toUpperCase());
+        return `<button class="zap-item ${active ? 'active' : ''}" data-idx="${idx}">
+          <div class="zap-logo">${logoHtml}</div>
+          <div class="zap-name">${esc(ch.name)}</div>
+        </button>`;
+      })
+      .join('');
+
+    this.el.zapList.querySelectorAll('.zap-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.idx, 10);
+        const ch = this.playlist[idx];
+        if (ch) {
+          this.open(ch, this.playlist);
+        }
+      });
+    });
+  },
+
+  toggleZapPanel() {
+    this.el.zapPanel.classList.toggle('hidden');
+  },
+
+  stepChannel(dir) {
+    if (!this.playlist || this.playlist.length < 2) return;
+    const nextIdx = (this.currentIndex + dir + this.playlist.length) % this.playlist.length;
+    this.open(this.playlist[nextIdx], this.playlist);
+  },
+
+  togglePlay() {
+    if (!this.el.embed.classList.contains('hidden')) return;
+    if (this.el.video.paused) this.el.video.play().catch(() => {});
+    else this.el.video.pause();
+    this.showControls();
+  },
+
+  seekBy(sec) {
+    const v = this.el.video;
+    if (!isFinite(v.duration) || v.duration <= 0) return;
+    v.currentTime = Math.max(0, Math.min(v.duration, v.currentTime + sec));
+    this.showControls();
+  },
+
+  toggleMute() {
+    const v = this.el.video;
+    v.muted = !v.muted;
+    this.syncVolumeUI();
+    this.showControls();
+  },
+
+  cycleAspect() {
+    this.aspectIdx = (this.aspectIdx + 1) % ASPECT_MODES.length;
+    const mode = ASPECT_MODES[this.aspectIdx];
+    this.el.video.className = mode.cls;
+    this.el.aspectBtn.textContent = mode.label;
+    window.showToast && window.showToast(`نسبة العرض: ${mode.label}`);
+  },
+
+  async togglePiP() {
+    try {
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else if (document.pictureInPictureEnabled && this.el.video.readyState >= 2) {
+        await this.el.video.requestPictureInPicture();
+      } else {
+        window.showToast && window.showToast('ميزة صورة داخل صورة غير مدعومة لهذا البث', 'error');
+      }
+    } catch {
+      window.showToast && window.showToast('تعذّر تفعيل صورة داخل صورة', 'error');
+    }
+  },
+
+  async triggerCast() {
+    const v = this.el.video;
+    try {
+      if (v.remote && typeof v.remote.prompt === 'function') {
+        await v.remote.prompt();
+      } else if (typeof v.webkitShowPlaybackTargetPicker === 'function') {
+        v.webkitShowPlaybackTargetPicker();
+      } else {
+        window.showToast && window.showToast('استخدم قائمة المتصفح (Cast) للبث على الشاشة الذكية');
+      }
+    } catch {
+      window.showToast && window.showToast('لم يتم العثور على شاشة قريبة للبث حالياً');
+    }
+  },
+
+  async toggleFullscreen() {
+    try {
+      // Native Windows EXE (pywebview / WebView2) true OS fullscreen
+      if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.toggle_fullscreen === 'function') {
+        const nowFs = await window.pywebview.api.toggle_fullscreen();
+        this.isDesktopFs = Boolean(nowFs);
+        this.syncFullscreenUI();
+        this.showControls();
+        return;
+      }
+
+      if (!document.fullscreenElement) {
+        await this.el.overlay.requestFullscreen();
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      } else {
+        await document.exitFullscreen();
+        if (screen.orientation && screen.orientation.unlock) {
+          screen.orientation.unlock();
+        }
+      }
+    } catch {}
+  },
+
+  toggleFavorite() {
+    if (!this.currentChannel) return;
+    const added = DataStore.toggleFavorite(this.currentChannel.id);
+    this.syncFavUI();
+    window.showToast && window.showToast(added ? 'تمت الإضافة إلى المفضلة ❤️' : 'تمت الإزالة من المفضلة');
+    if (this.onFavChange) this.onFavChange();
+  },
+
+  setLoading(show, text = 'جاري التحميل...') {
+    this.el.loaderText.textContent = text;
+    this.el.loader.classList.toggle('hidden', !show);
+  },
+
+  syncPlayUI() {
+    const paused = this.el.video.paused;
+    this.el.playIcon.classList.toggle('hidden', !paused);
+    this.el.pauseIcon.classList.toggle('hidden', paused);
+  },
+
+  syncVolumeUI() {
+    const v = this.el.video;
+    const muted = v.muted || v.volume === 0;
+    this.el.volOnIcon.classList.toggle('hidden', muted);
+    this.el.volOffIcon.classList.toggle('hidden', !muted);
+    this.el.volume.value = muted ? 0 : v.volume;
+  },
+
+  syncSeekUI() {
+    const v = this.el.video;
+    const isVod = isFinite(v.duration) && v.duration > 0 && v.duration < 86400 * 2;
+    this.el.seekRow.classList.toggle('hidden', !isVod);
+    if (isVod) {
+      this.el.timeCur.textContent = formatTime(v.currentTime);
+      this.el.timeDur.textContent = formatTime(v.duration);
+      this.el.seekBar.value = (v.currentTime / v.duration) * 100;
+    }
+  },
+
+  syncFullscreenUI() {
+    const fs = Boolean(document.fullscreenElement || this.isDesktopFs);
+    this.el.fsEnterIcon.classList.toggle('hidden', fs);
+    this.el.fsExitIcon.classList.toggle('hidden', !fs);
+  },
+
+  syncFavUI() {
+    if (!this.currentChannel) return;
+    this.el.favBtn.classList.toggle('fav-active', DataStore.isFavorite(this.currentChannel.id));
+  },
+
+  showControls() {
+    this.el.controls.classList.remove('idle');
+    clearTimeout(this.hideTimer);
+    if (!this.el.video.paused && this.el.embed.classList.contains('hidden')) {
+      this.hideTimer = setTimeout(() => {
+        if (this.el.qualityPopup.classList.contains('hidden') && this.el.error.classList.contains('hidden')) {
+          this.el.controls.classList.add('idle');
+        }
+      }, 3600);
+    }
+  },
+
+  hideControlsNow() {
+    clearTimeout(this.hideTimer);
+    this.el.controls.classList.add('idle');
+  },
+
+  handleKeydown(ev) {
+    if (!this.isOpen) return;
+    const tag = ev.target && ev.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+    switch (ev.key.toLowerCase()) {
+      case 'escape':
+        if (!this.el.zapPanel.classList.contains('hidden')) this.el.zapPanel.classList.add('hidden');
+        else if (this.isDesktopFs) this.toggleFullscreen();
+        else this.close();
+        break;
+      case 'f11':
+        ev.preventDefault();
+        this.toggleFullscreen();
+        break;
+      case ' ':
+      case 'k':
+        ev.preventDefault();
+        this.togglePlay();
+        break;
+      case 'f':
+        this.toggleFullscreen();
+        break;
+      case 'm':
+        this.toggleMute();
+        break;
+      case 'arrowleft':
+        this.seekBy(-10);
+        break;
+      case 'arrowright':
+        this.seekBy(10);
+        break;
+      case 'arrowup':
+        ev.preventDefault();
+        this.el.video.volume = Math.min(1, this.el.video.volume + 0.1);
+        break;
+      case 'arrowdown':
+        ev.preventDefault();
+        this.el.video.volume = Math.max(0, this.el.video.volume - 0.1);
+        break;
+      case 'pageup':
+        this.stepChannel(1);
+        break;
+      case 'pagedown':
+        this.stepChannel(-1);
+        break;
+    }
+  }
+};
+
+window.MedhatPlayer = MedhatPlayer;

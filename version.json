@@ -1,0 +1,9 @@
+{
+  "version": "1.4.0",
+  "versionCode": 140,
+  "force": false,
+  "title": "تحديث جديد v1.4.0 لـ Medhat TV!",
+  "notes": "• إلغاء تخمين أرقام قنوات beIN الخاطئ تماماً\n• اختيار وتثبيت قناة beIN الحقيقية أو القناة الأجنبية لكل مباراة بضغطة واحدة\n• زر تغيير القناة مباشرة على بطاقة كل مباراة\n• يشمل ملء الشاشة الحقيقي للويندوز + تفضيل جودة 480p",
+  "apkUrl": "https://github.com/medhattfathy/medhat-tv-android/releases/latest",
+  "exeUrl": "https://github.com/medhattfathy/medhat-tv-android/releases/latest"
+}

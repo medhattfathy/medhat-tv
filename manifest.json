@@ -1,0 +1,33 @@
+{
+  "name": "Medhat TV — بث مباشر ومباريات",
+  "short_name": "Medhat TV",
+  "description": "تطبيق بث مباشر للقنوات العربية والعالمية وجدول المباريات مع مشغل فيديو مدمج HLS/M3U8 بدون مشغل خارجي.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#08080c",
+  "theme_color": "#0b0b10",
+  "categories": ["entertainment", "sports", "video"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

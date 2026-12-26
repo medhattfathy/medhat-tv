@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b10">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Medhat TV">
+  <title>Medhat TV — بث مباشر ومباريات</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=9">
+</head>
+<body>
+  <!-- Splash Screen (Yacine TV style) -->
+  <div id="splashScreen" class="splash-screen" aria-hidden="true">
+    <div class="splash-content">
+      <div class="splash-logo-wrap">
+        <div class="splash-pulse"></div>
+        <img src="./icons/icon.svg" alt="Medhat TV" class="splash-logo">
+      </div>
+      <h1 class="splash-title">Medhat <span>TV</span></h1>
+      <p class="splash-sub">بث مباشر • مباريات • مشغل مدمج</p>
+      <div class="splash-loader"><span></span></div>
+    </div>
+  </div>
+
+  <!-- Offline Banner -->
+  <div id="offlineBanner" class="offline-banner hidden" role="status">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M1 1l22 22M16.72 11.06A10.94 10.94 0 0 1 19 12.55M5 12.55a10.94 10.94 0 0 1 5.17-2.39M10.71 5.05A16 16 0 0 1 22.58 9M1.42 9a15.91 15.91 0 0 1 4.7-2.88M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/>
+    </svg>
+    <span>لا يوجد اتصال بالإنترنت — يتم عرض القنوات المحفوظة مؤقتاً</span>
+  </div>
+
+  <!-- Update Available Banner -->
+  <div id="updateBanner" class="update-banner hidden" role="status">
+    <span id="updateBannerText">🔔 يتوفر تحديث جديد للتطبيق!</span>
+    <button id="updateBannerBtn" class="btn btn-primary btn-sm">تحديث الآن</button>
+    <button id="updateBannerClose" class="icon-btn" style="width:28px;height:28px" aria-label="إخفاء">✕</button>
+  </div>
+
+  <!-- Drawer Backdrop -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+
+  <!-- Side Navigation Drawer (Yacine TV style) -->
+  <aside id="navDrawer" class="nav-drawer" aria-label="القائمة الجانبية">
+    <div class="drawer-header">
+      <div class="drawer-brand">
+        <img src="./icons/icon.svg" alt="Medhat TV" class="drawer-logo">
+        <div>
+          <div class="drawer-title">Medhat <span>TV</span></div>
+          <div class="drawer-version">الإصدار 1.4.0 • مشغل مدمج</div>
+        </div>
+      </div>
+      <button id="drawerCloseBtn" class="icon-btn" aria-label="إغلاق القائمة">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <nav class="drawer-nav">
+      <button class="drawer-item active" data-route="live">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+        <span>البث المباشر</span>
+      </button>
+      <button class="drawer-item" data-route="category/bein">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#a78bfa" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="10,8 16,12 10,16" fill="#a78bfa"/></svg>
+        <span>beIN SPORTS فقط</span>
+      </button>
+      <button class="drawer-item" data-route="matches">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>جدول المباريات</span>
+      </button>
+      <button class="drawer-item" data-route="favorites">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span>المفضلة</span>
+      </button>
+      <button class="drawer-item" data-route="search">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>البحث</span>
+      </button>
+
+      <div class="drawer-divider"></div>
+
+      <button class="drawer-item" data-route="import">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>استيراد قوائم M3U / إضافة قناة</span>
+      </button>
+      <button class="drawer-item" data-route="settings">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>الإعدادات</span>
+      </button>
+
+      <div class="drawer-divider"></div>
+
+      <button id="drawerInstallBtn" class="drawer-item hidden">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        <span>تثبيت التطبيق على الجهاز</span>
+      </button>
+      <button id="drawerThemeBtn" class="drawer-item">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <span id="drawerThemeLabel">الوضع النهاري</span>
+      </button>
+      <button id="drawerShareBtn" class="drawer-item">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        <span>مشاركة التطبيق</span>
+      </button>
+    </nav>
+
+    <div class="drawer-footer">
+      <div class="drawer-stats" id="drawerStats">جاري التحميل...</div>
+      <div class="drawer-copy">© 2027 Medhat Fathy</div>
+    </div>
+  </aside>
+
+  <!-- Main App Shell -->
+  <div class="app-shell">
+    <!-- Top App Bar -->
+    <header class="app-header">
+      <div class="header-start">
+        <button id="menuBtn" class="icon-btn" aria-label="فتح القائمة">
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <button id="backBtn" class="icon-btn hidden" aria-label="رجوع">
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <div class="header-brand" id="headerBrandBtn" role="button" tabindex="0">
+          <img src="./icons/icon.svg" alt="" class="header-logo">
+          <div>
+            <h1 id="headerTitle" class="header-title">Medhat <span>TV</span></h1>
+          </div>
+        </div>
+      </div>
+
+      <nav class="desktop-nav" aria-label="التنقل الرئيسي">
+        <button class="dnav-btn active" data-route="live">البث المباشر</button>
+        <button class="dnav-btn" data-route="category/bein">beIN SPORTS</button>
+        <button class="dnav-btn" data-route="matches">المباريات</button>
+        <button class="dnav-btn" data-route="favorites">المفضلة</button>
+        <button class="dnav-btn" data-route="import">استيراد M3U</button>
+      </nav>
+
+      <div class="header-actions">
+        <button id="headerRefreshBtn" class="icon-btn" title="تحديث القنوات" aria-label="تحديث القنوات">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        </button>
+        <button id="headerSearchBtn" class="icon-btn" title="بحث" aria-label="بحث">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </button>
+        <button id="headerAddBtn" class="icon-btn primary-tint" title="إضافة قناة أو قائمة" aria-label="إضافة قناة أو قائمة">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Dynamic View Container -->
+    <main id="mainContent" class="main-content" tabindex="-1"></main>
+
+    <!-- App Copyright Footer -->
+    <footer class="app-footer">
+      <span>© 2027 <strong>Medhat Fathy</strong> • جميع الحقوق محفوظة</span>
+    </footer>
+
+    <!-- Bottom Navigation Bar (Mobile) -->
+    <nav class="bottom-nav" aria-label="التنقل السفلي">
+      <button class="bnav-btn active" data-route="live">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="15" rx="2"/><polyline points="17 2 12 7 7 2"/></svg>
+        <span>القنوات</span>
+      </button>
+      <button class="bnav-btn" data-route="matches">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>المباريات</span>
+        <span id="liveMatchBadge" class="bnav-badge hidden">0</span>
+      </button>
+      <button class="bnav-btn" data-route="search">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span>البحث</span>
+      </button>
+      <button class="bnav-btn" data-route="favorites">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span>المفضلة</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- =========================================================
+       BUILT-IN PRO VIDEO PLAYER OVERLAY (No external player!)
+       ========================================================= -->
+  <section id="playerOverlay" class="player-overlay hidden" aria-label="مشغل الفيديو المدمج">
+    <div class="player-stage" id="playerStage">
+      <video id="videoEl" playsinline webkit-playsinline autoplay preload="auto"></video>
+      <iframe id="embedEl" class="embed-frame hidden" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+
+      <!-- Loading Spinner -->
+      <div id="playerLoader" class="player-loader hidden">
+        <div class="spinner"></div>
+        <span id="playerLoaderText">جاري الاتصال بالبث...</span>
+      </div>
+
+      <!-- Error Overlay -->
+      <div id="playerError" class="player-error hidden">
+        <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#ff3b47" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <h3 id="playerErrorTitle">تعذّر تشغيل البث حالياً</h3>
+        <p id="playerErrorMsg">قد يكون السيرفر متوقفاً مؤقتاً أو لا يسمح بالعرض المباشر من المتصفح (CORS).</p>
+        <div class="player-error-actions">
+          <button id="playerRetryBtn" class="btn btn-primary">إعادة المحاولة</button>
+          <button id="playerNextServerBtn" class="btn btn-secondary hidden">تجربة السيرفر التالي</button>
+          <button id="playerNextChannelBtn" class="btn btn-secondary">القناة التالية</button>
+        </div>
+      </div>
+
+      <!-- Controls Overlay -->
+      <div id="playerControls" class="player-controls">
+        <!-- Top Bar -->
+        <div class="player-top">
+          <button id="playerCloseBtn" class="p-btn" title="إغلاق (Esc)" aria-label="إغلاق المشغل">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <div class="player-info">
+            <div class="player-title-row">
+              <span class="live-pill"><span class="live-dot"></span> مباشر</span>
+              <h2 id="playerTitle" class="player-title">اسم القناة</h2>
+            </div>
+            <div id="playerMeta" class="player-meta">الجودة: تلقائي • سيرفر 1</div>
+          </div>
+          <div class="player-top-actions">
+            <button id="playerFavBtn" class="p-btn" title="إضافة للمفضلة" aria-label="المفضلة">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </button>
+            <button id="playerZapToggleBtn" class="p-btn" title="قائمة القنوات" aria-label="قائمة القنوات">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Center Controls -->
+        <div class="player-center">
+          <button id="playerSeekBackBtn" class="p-circle-btn" title="رجوع 10 ثوانٍ" aria-label="رجوع 10 ثوانٍ">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            <span class="seek-num">10</span>
+          </button>
+          <button id="playerPlayBtn" class="p-circle-btn p-play-main" title="تشغيل / إيقاف (Space)" aria-label="تشغيل أو إيقاف">
+            <svg id="playIcon" viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+            <svg id="pauseIcon" class="hidden" viewBox="0 0 24 24" width="34" height="34" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+          </button>
+          <button id="playerSeekFwdBtn" class="p-circle-btn" title="تقديم 10 ثوانٍ" aria-label="تقديم 10 ثوانٍ">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span class="seek-num">10</span>
+          </button>
+        </div>
+
+        <!-- Bottom Bar -->
+        <div class="player-bottom">
+          <!-- Server Switcher Chips -->
+          <div id="playerServersRow" class="player-servers-row"></div>
+
+          <!-- Progress bar (shown for VOD/MP4 streams) -->
+          <div id="playerSeekRow" class="player-seek-row hidden">
+            <span id="playerTimeCurrent" class="p-time">00:00</span>
+            <input id="playerSeekBar" type="range" min="0" max="100" value="0" step="0.1" class="p-range">
+            <span id="playerTimeDuration" class="p-time">00:00</span>
+          </div>
+
+          <div class="player-toolbar">
+            <div class="ptool-group">
+              <button id="playerMuteBtn" class="p-btn" title="كتم الصوت (M)" aria-label="كتم الصوت">
+                <svg id="volOnIcon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                <svg id="volOffIcon" class="hidden" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+              </button>
+              <input id="playerVolume" type="range" min="0" max="1" step="0.05" value="1" class="p-volume" aria-label="مستوى الصوت">
+              <button id="playerPrevChBtn" class="p-btn" title="القناة السابقة" aria-label="القناة السابقة">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><polygon points="5,4 15,12 5,20"/><rect x="17" y="4" width="2.5" height="16" rx="1"/></svg>
+              </button>
+              <button id="playerNextChBtn" class="p-btn" title="القناة التالية" aria-label="القناة التالية">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><polygon points="19,4 9,12 19,20"/><rect x="4.5" y="4" width="2.5" height="16" rx="1"/></svg>
+              </button>
+            </div>
+
+            <div class="ptool-group">
+              <div class="quality-menu-wrap">
+                <button id="playerQualityBtn" class="p-chip-btn" title="اختيار الجودة">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                  <span id="playerQualityLabel">تلقائي</span>
+                </button>
+                <div id="playerQualityPopup" class="quality-popup hidden"></div>
+              </div>
+              <button id="playerAspectBtn" class="p-chip-btn" title="نسبة العرض">ملائمة</button>
+              <button id="playerPipBtn" class="p-btn" title="صورة داخل صورة (PiP)" aria-label="صورة داخل صورة">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor"/></svg>
+              </button>
+              <button id="playerCastBtn" class="p-btn" title="بث للتلفزيون" aria-label="بث للتلفزيون">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 16.1A5 5 0 0 1 5.9 20M2 12.05A9 9 0 0 1 9.95 20M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/><line x1="2" y1="20" x2="2.01" y2="20"/></svg>
+              </button>
+              <button id="playerFullscreenBtn" class="p-btn" title="ملء الشاشة (F)" aria-label="ملء الشاشة">
+                <svg id="fsEnterIcon" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                <svg id="fsExitIcon" class="hidden" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Channel Switcher Side Panel -->
+    <aside id="playerZapPanel" class="player-zap-panel hidden" aria-label="تبديل القنوات السريع">
+      <div class="zap-header">
+        <h3 id="zapPanelTitle">قنوات القسم</h3>
+        <button id="zapCloseBtn" class="icon-btn" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="zapChannelList" class="zap-list"></div>
+    </aside>
+  </section>
+
+  <!-- Generic Modal -->
+  <div id="modalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modalTitle">عنوان</h3>
+        <button id="modalCloseBtn" class="icon-btn" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- HLS.js built-in player engine -->
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
+  <script src="./data.js?v=9"></script>
+  <script src="./player.js?v=9"></script>
+  <script src="./app.js?v=9"></script>
+</body>
+</html>
