@@ -51,6 +51,9 @@ const MedhatPlayer = {
   isDesktopFs: false,
   _hasHistoryEntry: false,
   _skipNextPop: false,
+  _netRetries: 0,
+  _retryTimer: null,
+  _manifestParsed: false,
   lastTapTime: 0,
   onFavChange: null,
 
@@ -177,6 +180,7 @@ const MedhatPlayer = {
     v.addEventListener('loadstart', () => this.setLoading(true, 'جاري الاتصال بالبث...'));
     v.addEventListener('canplay', () => this.setLoading(false));
     v.addEventListener('playing', () => {
+      this._netRetries = 0;
       this.setLoading(false);
       e.error.classList.add('hidden');
       this.syncPlayUI();
@@ -310,6 +314,9 @@ const MedhatPlayer = {
   },
 
   destroyStream() {
+    clearTimeout(this._retryTimer);
+    this._retryTimer = null;
+    this._manifestParsed = false;
     if (this.hls) {
       try { this.hls.destroy(); } catch {}
       this.hls = null;
@@ -321,10 +328,11 @@ const MedhatPlayer = {
     this.el.video.classList.remove('hidden');
   },
 
-  loadServer(index) {
+  loadServer(index, isRetry = false) {
     const ch = this.currentChannel;
     if (!ch || !ch.servers[index]) return;
 
+    if (!isRetry) this._netRetries = 0;
     this.serverIndex = index;
     const server = ch.servers[index];
     const rawUrl = server.url.trim();
@@ -363,13 +371,22 @@ const MedhatPlayer = {
 
     const isHls = /\.m3u8(\?|$|#)/i.test(rawUrl) || rawUrl.includes('/hls/') || rawUrl.includes('manifest');
 
-    // 2) HLS.js built-in engine
+    // 2) HLS.js built-in engine (with auto-retry for transient 504 / timeout blips)
     if (isHls && window.Hls && Hls.isSupported()) {
       const hls = new Hls({
         enableWorker: true,
         lowLatencyMode: true,
         backBufferLength: 30,
-        maxBufferLength: 30
+        maxBufferLength: 30,
+        manifestLoadingTimeOut: 15000,
+        manifestLoadingMaxRetry: 4,
+        manifestLoadingRetryDelay: 900,
+        levelLoadingTimeOut: 15000,
+        levelLoadingMaxRetry: 4,
+        levelLoadingRetryDelay: 900,
+        fragLoadingTimeOut: 20000,
+        fragLoadingMaxRetry: 4,
+        fragLoadingRetryDelay: 900
       });
       this.hls = hls;
 
@@ -377,6 +394,8 @@ const MedhatPlayer = {
       hls.attachMedia(this.el.video);
 
       hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
+        this._manifestParsed = true;
+        this._netRetries = 0;
         this.buildQualityMenu(data.levels || []);
         this.el.video.play().catch(() => {
           this.setLoading(false);
@@ -393,12 +412,28 @@ const MedhatPlayer = {
       hls.on(Hls.Events.ERROR, (_, data) => {
         if (!data.fatal) return;
         if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+          if (this._netRetries < 2) {
+            this._netRetries += 1;
+            const attempt = this._netRetries;
+            const delayMs = attempt === 1 ? 1000 : 1800;
+            this.setLoading(true, `انقطاع لحظي — جاري إعادة الاتصال تلقائياً (${attempt}/2)...`);
+            clearTimeout(this._retryTimer);
+            this._retryTimer = setTimeout(() => {
+              if (!this.isOpen || this.hls !== hls) return;
+              if (this._manifestParsed) {
+                hls.startLoad();
+              } else {
+                this.loadServer(this.serverIndex, true);
+              }
+            }, delayMs);
+            return;
+          }
           if (DataStore.settings.autoFailover && this.serverIndex + 1 < ch.servers.length) {
             window.showToast && window.showToast('جاري التبديل تلقائياً للسيرفر الاحتياطي...');
             this.loadServer(this.serverIndex + 1);
             return;
           }
-          this.handleStreamError('تعذّر الوصول لرابط البث — قد يكون السيرفر متوقفاً أو محجوباً بسياسة CORS.');
+          this.handleStreamError('تعذّر الوصول لرابط البث — قد يكون السيرفر متوقفاً مؤقتاً أو عليه ضغط عالٍ.');
         } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
           hls.recoverMediaError();
         } else {

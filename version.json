@@ -1,9 +1,9 @@
 {
-  "version": "2.2.1",
-  "versionCode": 221,
+  "version": "2.2.2",
+  "versionCode": 222,
   "force": false,
-  "title": "تحديث v2.2.1 — إصلاح زر الرجوع وتصغير/تكبير الشاشة! 🔙",
-  "notes": "• إصلاح زر الرجوع (Back) في الأندرويد والويب والآيفون وشاشة LG: عند الضغط على رجوع أثناء تكبير الشاشة يصغّرها أولاً بدون الخروج من التطبيق، ثم يقفل القائمة الجانبية، ثم يقفل المشغل\n• إضافة قنوات ON Sport وONTime Sports وكوره Plus (بث YouTube الرسمي — يعمل تلقائياً أثناء البث المباشر)\n• دعم زر الرجوع في ريموت شاشة LG (Back / GoBack / BrowserBack)\n• دعم ملء الشاشة الأصلي على الآيفون (webkitEnterFullscreen) مع تحديث الحالة تلقائياً",
+  "title": "تحديث v2.2.2 — إعادة اتصال تلقائية للبث (Auto-Retry)! 🔄",
+  "notes": "• إضافة إعادة محاولة تلقائية ذكية داخل مشغل HLS.js عند حدوث انقطاع أو 504/Timeout لحظي (حتى 4 محاولات داخلية + محاولتي إعادة اتصال كاملة قبل عرض الخطأ أو الانتقال للسيرفر الاحتياطي)\n• رفع مهلة تحميل القوائم والمقاطع لتحسين الثبات على قنوات beIN وقت ضغط المباريات",
   "apkUrl": "https://github.com/medhattfathy/medhat-tv-android/releases/latest",
   "exeUrl": "https://github.com/medhattfathy/medhat-tv-android/releases/latest"
 }

@@ -7,8 +7,8 @@ const DEFAULT_HTTPS_PROXY_URL = 'https://medhat-tv-proxy.medhat-faa2.workers.dev
 const ADMIN_API_BASE = 'https://medhat-tv-proxy.medhat-faa2.workers.dev';
 const DEFAULT_UPDATE_URL = 'https://medhattfathy.github.io/medhat-tv/version.json';
 
-const APP_VERSION = '2.2.1';
-const APP_VERSION_CODE = 221;
+const APP_VERSION = '2.2.2';
+const APP_VERSION_CODE = 222;
 
 const STORAGE_KEYS = {
   favorites: 'medhat_tv_favorites_v1',
@@ -658,7 +658,7 @@ const DataStore = {
     if (!playlistId) return [];
     if (!this.episodesMap) {
       try {
-        const res = await fetch('./episodes.json?v=25');
+        const res = await fetch('./episodes.json?v=26');
         this.episodesMap = res.ok ? await res.json() : {};
       } catch {
         this.episodesMap = {};
