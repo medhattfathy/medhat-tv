@@ -7,8 +7,8 @@ const DEFAULT_HTTPS_PROXY_URL = 'https://medhat-tv-proxy.medhat-faa2.workers.dev
 const ADMIN_API_BASE = 'https://medhat-tv-proxy.medhat-faa2.workers.dev';
 const DEFAULT_UPDATE_URL = 'https://medhattfathy.github.io/medhat-tv/version.json';
 
-const APP_VERSION = '2.2.0';
-const APP_VERSION_CODE = 220;
+const APP_VERSION = '2.2.1';
+const APP_VERSION_CODE = 221;
 
 const STORAGE_KEYS = {
   favorites: 'medhat_tv_favorites_v1',
@@ -184,6 +184,46 @@ const DEFAULT_ARABIC_VOD = [
     poster: 'https://archive.org/services/img/Aflam-4u',
     url: 'https://archive.org/download/Aflam-4u/%D9%85%D8%B3%D8%B1%D8%AD%D9%8A%D8%A9%20%D8%A7%D8%AE%D8%B1%20%D8%B1%D8%AC%D9%84%20%D8%A8%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85%20%D8%AC%D9%88%D8%AF%D8%A9%20%D9%88%D8%A7%D8%B6%D8%AD%D8%A9%20%D8%B9%D8%A7%D9%84%D9%8A%D9%87%20%203%20%D8%B3%D8%A7%D8%B9%D8%A7%D8%AA%20%D9%83%D8%A7%D9%85%D9%84%D8%A9%20%D9%85%D9%86%20%D8%A7%D9%84%D8%B6%D8%AD%D9%83%20%D8%A7%D9%84%D9%85%D8%AA%D9%88%D8%A7%D8%B5%D9%84%20%20%D8%A7%D8%B4%D8%AA%D8%B1%D9%83%20%D8%A8%D9%82%D9%86%D8%A7%D8%AA%D9%8A%20%D8%A8%D8%A7%D9%84%D9%8A%D9%88%D8%AA%D9%8A%D9%88%D8%A8%20Aflam%204u.mp4',
     desc: 'مسرحية كوميدية كاملة 3 ساعات.'
+  }
+];
+
+// Official verified Egyptian sports YouTube channels (play live automatically whenever broadcasting!)
+const OFFICIAL_EG_SPORTS_CHANNELS = [
+  {
+    id: 'official_on_sport_yt',
+    name: 'ON Sport (بث YouTube الرسمي)',
+    category: 'sports',
+    country: 'EG',
+    logo: '',
+    group: 'رياضة مصر • YouTube الرسمي',
+    isLive: true,
+    isArabic: true,
+    sourceId: 'official_yt',
+    servers: [{ label: 'YouTube الرسمي (أثناء البث)', url: 'https://www.youtube.com/embed/live_stream?channel=UCo2TvjBHS1BtyIkeGGTMe6w' }]
+  },
+  {
+    id: 'official_ontime_sports_yt',
+    name: 'ONTime Sports (بث YouTube الرسمي)',
+    category: 'sports',
+    country: 'EG',
+    logo: '',
+    group: 'رياضة مصر • YouTube الرسمي',
+    isLive: true,
+    isArabic: true,
+    sourceId: 'official_yt',
+    servers: [{ label: 'YouTube الرسمي (أثناء البث)', url: 'https://www.youtube.com/embed/live_stream?channel=UCabmH4Rur4RPZ93cPp1yQ7w' }]
+  },
+  {
+    id: 'official_kora_plus_yt',
+    name: 'كوره Plus (بث YouTube الرسمي)',
+    category: 'sports',
+    country: 'EG',
+    logo: '',
+    group: 'رياضة مصر • YouTube الرسمي',
+    isLive: true,
+    isArabic: true,
+    sourceId: 'official_yt',
+    servers: [{ label: 'YouTube الرسمي (أثناء البث)', url: 'https://www.youtube.com/embed/live_stream?channel=UCmhKbTP_sUKpYYRulDegurg' }]
   }
 ];
 
@@ -618,7 +658,7 @@ const DataStore = {
     if (!playlistId) return [];
     if (!this.episodesMap) {
       try {
-        const res = await fetch('./episodes.json?v=23');
+        const res = await fetch('./episodes.json?v=25');
         this.episodesMap = res.ok ? await res.json() : {};
       } catch {
         this.episodesMap = {};
@@ -641,6 +681,7 @@ const DataStore = {
     };
     const adminCh = Array.isArray(this.remoteConfig.customChannels) ? this.remoteConfig.customChannels : [];
     pushList(adminCh);
+    pushList(OFFICIAL_EG_SPORTS_CHANNELS);
     pushList(this.customChannels);
     Object.values(this.publicChannelsByCat).forEach(pushList);
     return out;
@@ -692,6 +733,11 @@ const DataStore = {
 
     const adminCh = Array.isArray(this.remoteConfig.customChannels) ? this.remoteConfig.customChannels : [];
     add(adminCh);
+    if (catId === 'sports' || catId === 'egypt' || catId === 'arabic') {
+      OFFICIAL_EG_SPORTS_CHANNELS.forEach((ch) => {
+        if (!seen.has(ch.id)) { seen.add(ch.id); result.push(ch); }
+      });
+    }
     add(this.customChannels);
     add(this.publicChannelsByCat[catId] || []);
     // Inject Arabic channels from ara.m3u & Arab country feeds into Movies, Kids, Entertainment, Sports, News, Documentary!
@@ -707,10 +753,10 @@ const DataStore = {
       });
     }
 
-    // Deduplicate by normalized name+category keeping Arabic & multi-server first
+    // Deduplicate by normalized name+category keeping Arabic & multi-server first (never merge official_yt!)
     const dedup = new Map();
     for (const ch of result) {
-      const key = normalizeChannelKey(ch.name) || ch.id;
+      const key = ch.sourceId === 'official_yt' ? `yt_${ch.id}` : (normalizeChannelKey(ch.name) || ch.id);
       if (dedup.has(key)) {
         const ex = dedup.get(key);
         for (const s of ch.servers || []) {

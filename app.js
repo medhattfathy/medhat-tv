@@ -278,12 +278,40 @@ const App = {
 
     window.addEventListener('online', () => this.updateOnlineStatus());
     window.addEventListener('offline', () => this.updateOnlineStatus());
+    window.addEventListener('popstate', (ev) => {
+      if (MedhatPlayer._skipNextPop) {
+        MedhatPlayer._skipNextPop = false;
+        return;
+      }
+      if (MedhatPlayer.isOpen) {
+        const stillPlayer = ev.state && ev.state.medhatOverlay === 'player';
+        if (!stillPlayer) {
+          if (document.fullscreenElement || document.webkitFullscreenElement || MedhatPlayer.isDesktopFs) {
+            MedhatPlayer.handleBack();
+            return;
+          }
+          MedhatPlayer.close({ fromPopstate: true });
+          return;
+        }
+      }
+    });
     window.addEventListener('hashchange', () => {
+      if (MedhatPlayer.isOpen) {
+        MedhatPlayer.close({ fromPopstate: true });
+        return;
+      }
       this.parseHashRoute();
       this.renderCurrentRoute();
     });
     window.addEventListener('keydown', (ev) => {
       this.handleSpatialNav(ev);
+      const k = (ev.key || '').toLowerCase();
+      if (!MedhatPlayer.isOpen && (k === 'escape' || k === 'goback' || k === 'browserback' || k === 'xf86back' || ev.keyCode === 461)) {
+        if (this.handleBackButton()) {
+          ev.preventDefault();
+          return;
+        }
+      }
       if (ev.key === 'F11' && !MedhatPlayer.isOpen) {
         ev.preventDefault();
         if (window.pywebview && window.pywebview.api && window.pywebview.api.toggle_fullscreen) {
@@ -297,6 +325,27 @@ const App = {
         }
       }
     });
+  },
+
+  handleBackButton() {
+    if (MedhatPlayer && MedhatPlayer.isOpen) {
+      return MedhatPlayer.handleBack();
+    }
+    const modal = document.getElementById('modalBackdrop');
+    if (modal && !modal.classList.contains('hidden')) {
+      this.closeModal();
+      return true;
+    }
+    const drawer = document.getElementById('navDrawer');
+    if (drawer && drawer.classList.contains('open')) {
+      this.closeDrawer();
+      return true;
+    }
+    if (this.route !== 'live') {
+      this.navigate('live');
+      return true;
+    }
+    return false;
   },
 
   updateOnlineStatus() {
@@ -2007,4 +2056,5 @@ const App = {
   }
 };
 
+window.MedhatHandleBack = () => App.handleBackButton();
 window.addEventListener('DOMContentLoaded', () => App.init());

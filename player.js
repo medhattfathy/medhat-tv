@@ -11,6 +11,11 @@ const ASPECT_MODES = [
 
 function extractYouTubeEmbedUrl(url) {
   if (!url) return null;
+  // Support YouTube channel live stream embeds (e.g. ON Sport / Kora Plus)
+  const chLive = url.match(/youtube\.com\/embed\/live_stream\?channel=(UC[a-zA-Z0-9_-]{22})/);
+  if (chLive && chLive[1]) {
+    return `https://www.youtube.com/embed/live_stream?channel=${chLive[1]}&autoplay=1&rel=0`;
+  }
   // Support full YouTube playlists (all episodes of a series!)
   const pl = url.match(/[?&]list=([a-zA-Z0-9_-]{12,})/);
   if (pl && pl[1] && /youtube\.com\/(?:playlist|watch)/i.test(url)) {
@@ -44,6 +49,8 @@ const MedhatPlayer = {
   speedIdx: 1,
   isOpen: false,
   isDesktopFs: false,
+  _hasHistoryEntry: false,
+  _skipNextPop: false,
   lastTapTime: 0,
   onFavChange: null,
 
@@ -184,6 +191,7 @@ const MedhatPlayer = {
     });
 
     document.addEventListener('fullscreenchange', () => this.syncFullscreenUI());
+    v.addEventListener('webkitendfullscreen', () => this.syncFullscreenUI());
     document.addEventListener('keydown', (ev) => this.handleKeydown(ev));
   },
 
@@ -228,8 +236,16 @@ const MedhatPlayer = {
       });
       if (idx480 !== -1) startSrv = idx480;
     }
+    const wasOpen = this.isOpen;
     this.serverIndex = startSrv;
     this.isOpen = true;
+
+    if (!wasOpen && !this._hasHistoryEntry) {
+      try {
+        history.pushState({ medhatOverlay: 'player' }, '', location.href);
+        this._hasHistoryEntry = true;
+      } catch {}
+    }
 
     this.el.overlay.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
@@ -247,7 +263,9 @@ const MedhatPlayer = {
     this.loadServer(startSrv);
   },
 
-  close() {
+  close(opts = {}) {
+    const fromPopstate = Boolean(opts && opts.fromPopstate);
+    const skipHistoryBack = Boolean(opts && opts.skipHistoryBack);
     this.isOpen = false;
     clearInterval(this.statsTimer);
     if (this.el.statsPill) this.el.statsPill.classList.add('hidden');
@@ -267,6 +285,28 @@ const MedhatPlayer = {
       if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
     } catch {}
     clearTimeout(this.hideTimer);
+
+    if (this._hasHistoryEntry) {
+      this._hasHistoryEntry = false;
+      if (!fromPopstate && !skipHistoryBack) {
+        this._skipNextPop = true;
+        try { history.back(); } catch { this._skipNextPop = false; }
+      }
+    }
+  },
+
+  replaceEmbedIframe(srcUrl = '', hidden = true) {
+    const oldEl = this.el.embed;
+    if (!oldEl) return;
+    const fresh = document.createElement('iframe');
+    fresh.id = 'embedEl';
+    fresh.className = hidden ? 'embed-frame hidden' : 'embed-frame';
+    fresh.setAttribute('allowfullscreen', '');
+    fresh.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
+    fresh.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+    if (srcUrl) fresh.src = srcUrl;
+    oldEl.replaceWith(fresh);
+    this.el.embed = fresh;
   },
 
   destroyStream() {
@@ -277,8 +317,7 @@ const MedhatPlayer = {
     this.el.video.pause();
     this.el.video.removeAttribute('src');
     this.el.video.load();
-    this.el.embed.src = 'about:blank';
-    this.el.embed.classList.add('hidden');
+    this.replaceEmbedIframe('', true);
     this.el.video.classList.remove('hidden');
   },
 
@@ -312,12 +351,11 @@ const MedhatPlayer = {
       return;
     }
 
-    // 1) YouTube embed support
+    // 1) YouTube embed support (replace iframe node so zero stray history entries are pushed!)
     const ytEmbed = extractYouTubeEmbedUrl(rawUrl);
     if (ytEmbed) {
       this.el.video.classList.add('hidden');
-      this.el.embed.classList.remove('hidden');
-      this.el.embed.src = ytEmbed;
+      this.replaceEmbedIframe(ytEmbed, false);
       this.setLoading(false);
       this.el.controls.classList.remove('idle');
       return;
@@ -653,16 +691,20 @@ const MedhatPlayer = {
         return;
       }
 
-      if (!document.fullscreenElement) {
-        await this.el.overlay.requestFullscreen();
-        if (screen.orientation && screen.orientation.lock) {
-          screen.orientation.lock('landscape').catch(() => {});
-        }
-      } else {
+      if (document.fullscreenElement) {
         await document.exitFullscreen();
         if (screen.orientation && screen.orientation.unlock) {
           screen.orientation.unlock();
         }
+      } else if (this.el.overlay.requestFullscreen) {
+        await this.el.overlay.requestFullscreen();
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(() => {});
+        }
+      } else if (this.el.embed.classList.contains('hidden') && typeof this.el.video.webkitEnterFullscreen === 'function') {
+        this.el.video.webkitEnterFullscreen();
+      } else if (this.el.overlay.webkitRequestFullscreen) {
+        this.el.overlay.webkitRequestFullscreen();
       }
     } catch {}
   },
@@ -733,17 +775,48 @@ const MedhatPlayer = {
     this.el.controls.classList.add('idle');
   },
 
+  handleBack() {
+    if (!this.isOpen) return false;
+    if (!this.el.qualityPopup.classList.contains('hidden')) {
+      this.el.qualityPopup.classList.add('hidden');
+      return true;
+    }
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      try {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch {}
+      try {
+        if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+      } catch {}
+      return true;
+    }
+    if (this.isDesktopFs) {
+      this.toggleFullscreen();
+      return true;
+    }
+    if (!this.el.zapPanel.classList.contains('hidden')) {
+      this.el.zapPanel.classList.add('hidden');
+      return true;
+    }
+    this.close();
+    return true;
+  },
+
   handleKeydown(ev) {
     if (!this.isOpen) return;
     const tag = ev.target && ev.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
-    switch (ev.key.toLowerCase()) {
-      case 'escape':
-        if (!this.el.zapPanel.classList.contains('hidden')) this.el.zapPanel.classList.add('hidden');
-        else if (this.isDesktopFs) this.toggleFullscreen();
-        else this.close();
-        break;
+    const k = (ev.key || '').toLowerCase();
+    // LG Smart TV remote Back (461), GoBack, BrowserBack, Escape
+    if (k === 'escape' || k === 'goback' || k === 'browserback' || k === 'xf86back' || ev.keyCode === 461) {
+      ev.preventDefault();
+      this.handleBack();
+      return;
+    }
+
+    switch (k) {
       case 'f11':
         ev.preventDefault();
         this.toggleFullscreen();
