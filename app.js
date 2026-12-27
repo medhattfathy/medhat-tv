@@ -492,11 +492,11 @@ const App = {
 
     const titles = {
       live: 'Medhat <span>TV</span>',
-      matches: 'جدول المباريات',
-      search: 'البحث',
+      matches: 'ماتشات النهاردة',
+      search: 'دوّر',
       favorites: 'المفضلة',
-      import: 'استيراد القوائم',
-      settings: 'الإعدادات'
+      import: 'ضيف قوايمك',
+      settings: 'تظبيطاتك'
     };
     const titleEl = document.getElementById('headerTitle');
     if (isSub) {
@@ -640,7 +640,7 @@ const App = {
         const added = DataStore.toggleFavorite(id);
         btn.classList.toggle('active', added);
         this.updateDrawerStats();
-        showToast(added ? 'تمت الإضافة للمفضلة ❤️' : 'تمت الإزالة من المفضلة');
+        showToast(added ? 'اتضافت للمفضلة يا باشا ❤️' : 'اتشالت من المفضلة');
         if (this.route === 'favorites') this.renderCurrentRoute();
       });
     });
@@ -916,20 +916,20 @@ const App = {
     main.innerHTML = `
       <section class="hero-banner">
         <div>
-          <div class="hero-badge"><span class="live-dot" style="background:#ff4752"></span> مشغل HLS/M3U8 مدمج بدون برامج خارجية</div>
-          <h2 class="hero-title">أهلاً بك في Medhat TV</h2>
-          <p class="hero-desc">تصفح القنوات العربية والمصرية والرياضية المجانية وتابع المباريات أو استورد قوائم M3U الخاصة بك مباشرة.</p>
+          <div class="hero-badge"><span class="live-dot" style="background:#ff4752"></span> مشغل جوه التطبيق — من غير برامج زيادة</div>
+          <h2 class="hero-title">منوّر يا معلم في Medhat TV 👋</h2>
+          <p class="hero-desc">اتفرج ع القنوات العربية والمصرية والرياضية والماتشات لايف، أو ضيف قوايم M3U بتاعتك ع طول من مكان واحد.</p>
         </div>
         <div class="hero-actions">
-          <button class="btn btn-primary" style="background:#7c3aed;box-shadow:0 6px 18px rgba(124,58,237,0.38)" id="heroBeinBtn">🟣 beIN SPORTS فقط</button>
-          <button class="btn btn-secondary" id="heroMatchesBtn">مباريات اليوم (${liveMatches.length} مباشر)</button>
+          <button class="btn btn-primary" style="background:#7c3aed;box-shadow:0 6px 18px rgba(124,58,237,0.38)" id="heroBeinBtn">🟣 beIN SPORTS بس</button>
+          <button class="btn btn-secondary" id="heroMatchesBtn">ماتشات النهاردة (${liveMatches.length} شغال)</button>
         </div>
       </section>
 
       ${liveMatches.length ? `
         <div class="section-head">
-          <h2><span class="live-dot" style="background:var(--accent)"></span> مباريات مباشرة الآن <span class="section-count">${liveMatches.length}</span></h2>
-          <button class="text-link-btn" id="seeAllMatchesBtn">عرض الكل ←</button>
+          <h2><span class="live-dot" style="background:var(--accent)"></span> ماتشات شغالة دلوقتي <span class="section-count">${liveMatches.length}</span></h2>
+          <button class="text-link-btn" id="seeAllMatchesBtn">شوف الكل ←</button>
         </div>
         <div class="h-strip" id="liveMatchesStrip">
           ${liveMatches.map((m) => this.buildMatchCardHtml(m, 'compact')).join('')}
@@ -938,7 +938,7 @@ const App = {
 
       ${recent.length ? `
         <div class="section-head">
-          <h2>🕘 شاهدته مؤخراً <span class="section-count">${recent.length}</span></h2>
+          <h2>🕘 آخر حاجة شوفتها <span class="section-count">${recent.length}</span></h2>
         </div>
         <div class="h-strip" id="recentStrip">
           ${recent.map((ch) => this.buildChannelCardHtml(ch, 'recent-card')).join('')}
@@ -947,7 +947,7 @@ const App = {
 
       <div class="section-head">
         <h2>📺 الأقسام والباقات <span class="section-count">${totalChannels} قناة</span></h2>
-        <button class="text-link-btn" id="addSingleChBtn">+ إضافة قناة</button>
+        <button class="text-link-btn" id="addSingleChBtn">+ ضيف قناة</button>
       </div>
       <div class="categories-grid" id="categoriesGrid">
         ${DataStore.categories
@@ -1066,8 +1066,8 @@ const App = {
         </div>
       </div>
       ${cat.id === 'bein'
-        ? `<div class="info-note" style="background:rgba(124,58,237,0.12);border-color:rgba(124,58,237,0.35);color:#ddd6fe"><span style="flex-shrink:0">🟣</span><span>قنوات <strong>beIN SPORTS</strong> مرتبة — العربية أولاً (1، 2، 3...).</span></div>`
-        : (cat.sourceUrl ? `<div class="info-note"><span style="flex-shrink:0">ℹ️</span><span>قنوات بث مباشر مفتوحة — في حال توقف قناة جرّب السيرفر البديل أو اضغط فحص القنوات.</span></div>` : '')}
+        ? `<div class="info-note" style="background:rgba(124,58,237,0.12);border-color:rgba(124,58,237,0.35);color:#ddd6fe"><span style="flex-shrink:0">🟣</span><span>قنوات <strong>beIN SPORTS</strong> مترتبة — العربي الأول (1، 2، 3...).</span></div>`
+        : (cat.sourceUrl ? `<div class="info-note"><span style="flex-shrink:0">ℹ️</span><span>قنوات مفتوحة شغالة ع الهواء — لو قناة وقفت جرّب السيرفر التاني أو دوس فحص القنوات.</span></div>` : '')}
       ${hiddenDeadCount > 0
         ? `<div class="info-note" style="margin-top:-6px"><span>🙈 تم إخفاء <strong>${hiddenDeadCount}</strong> قناة متوقفة.</span><button class="text-link-btn" id="showAllHiddenBtn">إظهار الكل</button></div>`
         : ''}
@@ -1247,7 +1247,7 @@ const App = {
             const added = DataStore.toggleFavorite(btn.dataset.favId);
             btn.classList.toggle('active', added);
             this.updateDrawerStats();
-            showToast(added ? 'تمت الإضافة للمفضلة ❤️' : 'تمت الإزالة من المفضلة');
+            showToast(added ? 'اتضافت للمفضلة يا باشا ❤️' : 'اتشالت من المفضلة');
           });
         });
       } else {
@@ -1286,29 +1286,29 @@ const App = {
 
     main.innerHTML = `
       <div class="section-head" style="margin-top:4px">
-        <h2>⚽ مباريات اليوم (${escapeHtml(todayLabel)})</h2>
+        <h2>⚽ ماتشات النهاردة (${escapeHtml(todayLabel)})</h2>
         <div style="display:flex;gap:8px">
           <button class="btn btn-secondary btn-sm" id="refreshMatchesBtn">تحديث</button>
-          <button class="btn btn-primary btn-sm" id="addMatchBtn">+ إضافة مباراة</button>
+          <button class="btn btn-primary btn-sm" id="addMatchBtn">+ ضيف ماتش</button>
         </div>
       </div>
 
       <div class="filter-pills">
         <button class="pill-btn ${this.matchFilter === 'all' ? 'active' : ''}" data-mf="all">الكل (${all.length})</button>
-        <button class="pill-btn ${this.matchFilter === 'live' ? 'active' : ''}" data-mf="live">مباشر الآن (${liveCnt})</button>
-        <button class="pill-btn ${this.matchFilter === 'upcoming' ? 'active' : ''}" data-mf="upcoming">القادمة (${upCnt})</button>
-        <button class="pill-btn ${this.matchFilter === 'ended' ? 'active' : ''}" data-mf="ended">انتهت (${endCnt})</button>
+        <button class="pill-btn ${this.matchFilter === 'live' ? 'active' : ''}" data-mf="live">شغال دلوقتي (${liveCnt})</button>
+        <button class="pill-btn ${this.matchFilter === 'upcoming' ? 'active' : ''}" data-mf="upcoming">اللي جاية (${upCnt})</button>
+        <button class="pill-btn ${this.matchFilter === 'ended' ? 'active' : ''}" data-mf="ended">خلصت (${endCnt})</button>
       </div>
 
-      <div class="info-note"><span style="flex-shrink:0">ℹ️</span><span>مباريات اليوم بتوقيت جهازك مع تحديث تلقائي للنتائج. اضغط على أي مباراة للمشاهدة أو لاختيار القناة المناسبة.</span></div>
+      <div class="info-note"><span style="flex-shrink:0">ℹ️</span><span>الماتشات بتوقيت جهازك والنتايج بتتحدّث لوحدها — اضغط ع أي ماتش عشان تتفرج أو تختار القناة.</span></div>
 
       <div class="matches-list" id="matchesList">
         ${filtered.length
           ? filtered.map((m) => this.buildMatchCardHtml(m)).join('')
           : `<div class="empty-state" style="grid-column:1/-1">
               <div class="emoji">${DataStore.matchesLoading ? '⏳' : '⚽'}</div>
-              <h3>${DataStore.matchesLoading ? 'جاري تحميل مباريات اليوم الحقيقية...' : (DataStore.matchesError || 'لا توجد مباريات في هذا التصنيف اليوم')}</h3>
-              <p>${DataStore.matchesLoading ? 'يتم جلب النتائج والمواعيد المباشرة الآن.' : 'جرّب اختيار "الكل" أو اضغط تحديث لجلب أحدث جدول.'}</p>
+              <h3>${DataStore.matchesLoading ? 'بنجيبلك ماتشات النهاردة دلوقتي...' : (DataStore.matchesError || 'مفيش ماتشات في القسم ده النهاردة')}</h3>
+              <p>${DataStore.matchesLoading ? 'ثانية والنتايج والمواعيد هتظهر.' : 'جرّب "الكل" أو دوس تحديث.'}</p>
             </div>`}
       </div>
     `;
@@ -1350,7 +1350,7 @@ const App = {
       <div class="search-box-wrap">
         <div class="search-input-box">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="var(--text-muted)" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input id="globalSearchInput" type="search" placeholder="ابحث عن قناة، دوري، فريق أو معلق..." value="${escapeHtml(this.searchQuery)}" autocomplete="off">
+          <input id="globalSearchInput" type="search" placeholder="دوّر ع قناة، دوري، فريق أو معلق..." value="${escapeHtml(this.searchQuery)}" autocomplete="off">
           <button id="clearSearchBtn" class="icon-btn ${this.searchQuery ? '' : 'hidden'}" style="width:32px;height:32px" aria-label="مسح">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
@@ -1382,8 +1382,8 @@ const App = {
       if (q && !chHits.length && !mHits.length) {
         resultsEl.innerHTML = `<div class="empty-state">
           <div class="emoji">🔍</div>
-          <h3>لا توجد نتائج لـ "${escapeHtml(input.value)}"</h3>
-          <p>تأكد من كتابة الاسم بشكل صحيح أو استورد قائمة M3U تحتوي على القناة المطلوبة.</p>
+          <h3>مفيش نتايج لـ "${escapeHtml(input.value)}" يا معلم</h3>
+          <p>اتأكد إنك كاتب الاسم صح أو ضيف قائمة M3U فيها القناة دي.</p>
         </div>`;
         return;
       }
@@ -1420,15 +1420,15 @@ const App = {
     const favs = DataStore.getFavoriteChannels();
     main.innerHTML = `
       <div class="section-head" style="margin-top:4px">
-        <h2>❤️ القنوات المفضلة <span class="section-count">${favs.length}</span></h2>
+        <h2>❤️ قنواتك المفضلة <span class="section-count">${favs.length}</span></h2>
       </div>
       ${favs.length
         ? `<div class="channels-grid" id="favGrid">${favs.map((c) => this.buildChannelCardHtml(c)).join('')}</div>`
         : `<div class="empty-state">
             <div class="emoji">❤️</div>
-            <h3>قائمة المفضلة فارغة</h3>
-            <p>اضغط على أيقونة القلب على أي قناة لتظهر هنا وتصل إليها بسرعة.</p>
-            <button class="btn btn-primary" id="favGoLiveBtn">تصفح القنوات</button>
+            <h3>لسه ما ضفتش حاجة هنا</h3>
+            <p>اضغط ع علامة القلب ع أي قناة بتحبها وهتلاقيها هنا ع طول!</p>
+            <button class="btn btn-primary" id="favGoLiveBtn">لف ع القنوات</button>
           </div>`}
     `;
 
@@ -1639,15 +1639,15 @@ const App = {
     const s = DataStore.settings;
     main.innerHTML = `
       <div class="section-head" style="margin-top:4px">
-        <h2>⚙️ الإعدادات</h2>
+        <h2>⚙️ تظبيطاتك</h2>
       </div>
 
       <div class="panel-card">
-        <h3>المظهر والمشغل</h3>
+        <h3>الشكل والمشغل</h3>
         <div class="setting-row">
           <div>
             <div class="setting-title">الوضع الليلي الأسود</div>
-            <div class="setting-desc">تصميم مريح للعين على الموبايل والكمبيوتر والشاشة</div>
+            <div class="setting-desc">أريح لعينك ع الموبايل والكمبيوتر والشاشة</div>
           </div>
           <label class="switch">
             <input type="checkbox" id="setDarkTheme" ${s.theme === 'dark' ? 'checked' : ''}>
@@ -1656,8 +1656,8 @@ const App = {
         </div>
         <div class="setting-row">
           <div>
-            <div class="setting-title">تبديل تلقائي للسيرفر الاحتياطي</div>
-            <div class="setting-desc">عند تعطل السيرفر الأول ينتقل المشغل تلقائياً للسيرفر التالي</div>
+            <div class="setting-title">تحويل لوحده للسيرفر التاني</div>
+            <div class="setting-desc">لو السيرفر الأول وقع ينقلك ع طول للتاني من غير وجع دماغ</div>
           </div>
           <label class="switch">
             <input type="checkbox" id="setAutoFailover" ${s.autoFailover ? 'checked' : ''}>
@@ -1666,8 +1666,8 @@ const App = {
         </div>
         <div class="setting-row">
           <div>
-            <div class="setting-title">تفضيل جودة 480p (توفير النت)</div>
-            <div class="setting-desc">يختار تلقائياً 480p (أو أقرب جودة أقل) لو البث أو السيرفرات بتدعمها</div>
+            <div class="setting-title">شغّل 480p عشان توفّر باقة</div>
+            <div class="setting-desc">بيختار 480p (أو أقل جودة قريبة) لو البث بيدعمها</div>
           </div>
           <label class="switch">
             <input type="checkbox" id="setPrefer480" ${s.prefer480p ? 'checked' : ''}>
@@ -1677,7 +1677,7 @@ const App = {
         <div class="setting-row">
           <div>
             <div class="setting-title">وضع شاشة التلفزيون (TV Mode)</div>
-            <div class="setting-desc">كروت وأيقونات أكبر مع تنقل كامل بأسهم ريموت LG وAndroid TV</div>
+            <div class="setting-desc">كروت أكبر وتنقل سهل بأسهم ريموت LG وAndroid TV</div>
           </div>
           <label class="switch">
             <input type="checkbox" id="setTvMode" ${s.tvMode ? 'checked' : ''}>
@@ -1686,8 +1686,8 @@ const App = {
         </div>
         <div class="setting-row">
           <div>
-            <div class="setting-title">إخفاء القنوات الواقفة تلقائياً</div>
-            <div class="setting-desc">يخفي القنوات التي ثبت أنها لا تعمل عند فحصها</div>
+            <div class="setting-title">اخفي القنوات الواقفة</div>
+            <div class="setting-desc">بيخبي أي قناة الفحص أثبت إنها مش شغالة</div>
           </div>
           <label class="switch">
             <input type="checkbox" id="setHideDead" ${s.hideDeadChannels ? 'checked' : ''}>
@@ -1700,29 +1700,29 @@ const App = {
         <h3>التحديثات</h3>
         <div class="setting-row" style="border:none;padding-top:4px">
           <div>
-            <div class="setting-title">الإصدار الحالي: v${escapeHtml(APP_VERSION)}</div>
-            <div class="setting-desc">يتحقق التطبيق تلقائياً من وجود أي إصدار جديد عند الفتح</div>
+            <div class="setting-title">نسختك الحالية: v${escapeHtml(APP_VERSION)}</div>
+            <div class="setting-desc">التطبيق بيدوّر ع أي تحديث جديد لوحده أول ما تفتحه</div>
           </div>
-          <button class="btn btn-primary btn-sm" id="checkUpdateBtn">التحقق الآن</button>
+          <button class="btn btn-primary btn-sm" id="checkUpdateBtn">شيّك دلوقتي</button>
         </div>
       </div>
 
       <div class="panel-card">
-        <h3>المفضلة والبيانات</h3>
-        <p>احفظ قنواتك المفضلة وقوائمك المخصصة كنسخة احتياطية أو امسح الكاش المؤقت لتحديث القنوات.</p>
+        <h3>بياناتك والمفضلة</h3>
+        <p>خد نسخة من مفضلتك وقوايمك عشان ما تضيعش، أو امسح الكاش لو عايز تجدّد القنوات.</p>
         <div style="display:flex;flex-wrap:wrap;gap:10px">
-          <button class="btn btn-secondary" id="exportBackupBtn">تصدير نسخة احتياطية</button>
+          <button class="btn btn-secondary" id="exportBackupBtn">احفظ نسخة</button>
           <label class="btn btn-secondary" style="cursor:pointer">
-            استرجاع نسخة
+            رجّع نسخة
             <input id="importBackupInput" type="file" accept=".json" hidden>
           </label>
-          <button class="btn btn-danger" id="clearCacheBtn">مسح الكاش المؤقت</button>
+          <button class="btn btn-danger" id="clearCacheBtn">امسح الكاش</button>
         </div>
       </div>
 
       <div class="panel-card">
         <h3>عن Medhat TV</h3>
-        <p style="margin-bottom:0">الإصدار <strong>v${escapeHtml(APP_VERSION)}</strong> — تطبيق بث مباشر ومباريات وأفلام عربية بمشغل فيديو مدمج بدون برامج خارجية.<br><strong style="color:var(--text)">© 2027 Medhat Fathy • جميع الحقوق محفوظة</strong></p>
+        <p style="margin-bottom:0">الإصدار <strong>v${escapeHtml(APP_VERSION)}</strong> — تلفزيون لايف وماتشات وأفلام عربي بمشغل جوه التطبيق ومن غير برامج زيادة.<br><strong style="color:var(--text)">© 2027 Medhat Fathy • جميع الحقوق محفوظة</strong></p>
       </div>
     `;
 

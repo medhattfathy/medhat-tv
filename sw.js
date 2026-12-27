@@ -1,12 +1,12 @@
-const CACHE_NAME = 'medhat-tv-v27';
+const CACHE_NAME = 'medhat-tv-v28';
 const APP_SHELL = [
   './',
   './index.html',
-  './styles.css?v=27',
-  './data.js?v=27',
-  './player.js?v=27',
-  './app.js?v=27',
-  './episodes.json?v=27',
+  './styles.css?v=28',
+  './data.js?v=28',
+  './player.js?v=28',
+  './app.js?v=28',
+  './episodes.json?v=28',
   './manifest.json',
   './icons/icon.svg',
   './icons/icon-192.png',

@@ -180,8 +180,8 @@ const MedhatPlayer = {
     });
 
     // Video lifecycle events
-    v.addEventListener('waiting', () => this.setLoading(true, 'جاري التخزين المؤقت...'));
-    v.addEventListener('loadstart', () => this.setLoading(true, 'جاري الاتصال بالبث...'));
+    v.addEventListener('waiting', () => this.setLoading(true, 'بنحمّل شوية عشان ما يقطعش...'));
+    v.addEventListener('loadstart', () => this.setLoading(true, 'بنوصلك بالسيرفر...'));
     v.addEventListener('canplay', () => this.setLoading(false));
     v.addEventListener('playing', () => {
       this._netRetries = 0;
@@ -276,7 +276,7 @@ const MedhatPlayer = {
 
   open(channel, playlist = [], options = {}) {
     if (!channel || !channel.servers || !channel.servers.length) {
-      window.showToast && window.showToast('لا يوجد رابط بث متاح لهذه القناة', 'error');
+      window.showToast && window.showToast('مفيش رابط بث شغال للقناة دي دلوقتي', 'error');
       return;
     }
 
@@ -414,7 +414,7 @@ const MedhatPlayer = {
     this.el.qualityPopup.classList.add('hidden');
     this.el.qualityLabel.textContent = 'تلقائي';
     this.el.qualityBtn.classList.add('hidden');
-    this.setLoading(true, `جاري تشغيل ${server.label || 'السيرفر'}${resolved.proxied ? ' (HTTPS Proxy)' : ''}...`);
+    this.setLoading(true, `بنشغّللك ${server.label || 'السيرفر'}...`);
     this.renderServers();
     this.renderMeta();
 
@@ -505,7 +505,7 @@ const MedhatPlayer = {
             return;
           }
           if (DataStore.settings.autoFailover && this.serverIndex + 1 < ch.servers.length) {
-            window.showToast && window.showToast('جاري التبديل تلقائياً للسيرفر الاحتياطي...');
+            window.showToast && window.showToast('بننقلك ع السيرفر الاحتياطي...');
             this.loadServer(this.serverIndex + 1);
             return;
           }

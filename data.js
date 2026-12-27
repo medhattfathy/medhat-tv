@@ -7,8 +7,8 @@ const DEFAULT_HTTPS_PROXY_URL = 'https://medhat-tv-proxy.medhat-faa2.workers.dev
 const ADMIN_API_BASE = 'https://medhat-tv-proxy.medhat-faa2.workers.dev';
 const DEFAULT_UPDATE_URL = 'https://medhattfathy.github.io/medhat-tv/version.json';
 
-const APP_VERSION = '2.3.0';
-const APP_VERSION_CODE = 230;
+const APP_VERSION = '2.4.0';
+const APP_VERSION_CODE = 240;
 
 const STORAGE_KEYS = {
   favorites: 'medhat_tv_favorites_v1',
@@ -26,17 +26,17 @@ const STORAGE_KEYS = {
 };
 
 const BASE_CATEGORIES = [
-  { id: 'bein', name: 'beIN SPORTS', sub: 'قنوات beIN العربية أولاً', icon: '🟣', color: '#7c3aed', sourceUrl: 'https://iptv-org.github.io/iptv/categories/sports.m3u' },
-  { id: 'arabic_vod', name: 'أفلام ومسلسلات عربية', sub: 'كلاسيكيات وإضافات الأدمن', icon: '🎞️', color: '#eab308', sourceUrl: null },
-  { id: 'sports', name: 'الرياضة', sub: 'العربي أولاً ثم العالمي', icon: '⚽', color: '#e50914', sourceUrl: 'https://iptv-org.github.io/iptv/categories/sports.m3u' },
+  { id: 'bein', name: 'beIN SPORTS', sub: 'مترتبة — العربي الأول', icon: '🟣', color: '#7c3aed', sourceUrl: 'https://iptv-org.github.io/iptv/categories/sports.m3u' },
+  { id: 'arabic_vod', name: 'أفلام ومسلسلات عربي', sub: 'مسلسلات كاملة وكلاسيكيات', icon: '🎞️', color: '#eab308', sourceUrl: null },
+  { id: 'sports', name: 'الرياضة', sub: 'العربي الأول وبعده العالمي', icon: '⚽', color: '#e50914', sourceUrl: 'https://iptv-org.github.io/iptv/categories/sports.m3u' },
   { id: 'arabic', name: 'القنوات العربية', sub: 'مصر والخليج والمغرب والشام', icon: '🌍', color: '#10b981', sourceUrl: 'https://iptv-org.github.io/iptv/languages/ara.m3u' },
-  { id: 'egypt', name: 'القنوات المصرية', sub: 'قنوات مصر المباشرة', icon: '🇪🇬', color: '#f59e0b', sourceUrl: 'https://iptv-org.github.io/iptv/countries/eg.m3u' },
-  { id: 'movies', name: 'الأفلام والمسلسلات', sub: 'العربية أولاً', icon: '🎬', color: '#a855f7', sourceUrl: 'https://iptv-org.github.io/iptv/categories/movies.m3u' },
-  { id: 'kids', name: 'الأطفال', sub: 'كرتون عربي أولاً', icon: '🧸', color: '#06b6d4', sourceUrl: 'https://iptv-org.github.io/iptv/categories/kids.m3u' },
-  { id: 'entertainment', name: 'الترفيه', sub: 'منوعات عربية أولاً', icon: '🎭', color: '#ec4899', sourceUrl: 'https://iptv-org.github.io/iptv/categories/entertainment.m3u' },
-  { id: 'news', name: 'الأخبار', sub: 'عربية وعالمية', icon: '📰', color: '#3b82f6', sourceUrl: 'https://iptv-org.github.io/iptv/categories/news.m3u' },
-  { id: 'documentary', name: 'الوثائقية', sub: 'علوم وطبيعة', icon: '🌐', color: '#22c55e', sourceUrl: 'https://iptv-org.github.io/iptv/categories/documentary.m3u' },
-  { id: 'custom', name: 'قنواتي المخصصة', sub: 'قوائم M3U وإضافاتك', icon: '⭐', color: '#f97316', sourceUrl: null }
+  { id: 'egypt', name: 'قنوات مصر', sub: 'قنوات مصر ع الهواء', icon: '🇪🇬', color: '#f59e0b', sourceUrl: 'https://iptv-org.github.io/iptv/countries/eg.m3u' },
+  { id: 'movies', name: 'أفلام ومسلسلات', sub: 'العربي الأول', icon: '🎬', color: '#a855f7', sourceUrl: 'https://iptv-org.github.io/iptv/categories/movies.m3u' },
+  { id: 'kids', name: 'الأطفال', sub: 'كرتون عربي الأول', icon: '🧸', color: '#06b6d4', sourceUrl: 'https://iptv-org.github.io/iptv/categories/kids.m3u' },
+  { id: 'entertainment', name: 'ترفيه ومنوعات', sub: 'العربي الأول', icon: '🎭', color: '#ec4899', sourceUrl: 'https://iptv-org.github.io/iptv/categories/entertainment.m3u' },
+  { id: 'news', name: 'الأخبار', sub: 'عربي وعالمي', icon: '📰', color: '#3b82f6', sourceUrl: 'https://iptv-org.github.io/iptv/categories/news.m3u' },
+  { id: 'documentary', name: 'وثائقيات', sub: 'علوم وطبيعة', icon: '🌐', color: '#22c55e', sourceUrl: 'https://iptv-org.github.io/iptv/categories/documentary.m3u' },
+  { id: 'custom', name: 'قنواتك الخاصة', sub: 'قوايم M3U وإضافاتك', icon: '⭐', color: '#f97316', sourceUrl: null }
 ];
 
 // Extra Arab countries playlists to enrich Arabic channels across Movies, Kids, Sports, News & Entertainment
@@ -658,7 +658,7 @@ const DataStore = {
     if (!playlistId) return [];
     if (!this.episodesMap) {
       try {
-        const res = await fetch('./episodes.json?v=27');
+        const res = await fetch('./episodes.json?v=28');
         this.episodesMap = res.ok ? await res.json() : {};
       } catch {
         this.episodesMap = {};
