@@ -49,11 +49,15 @@ const MedhatPlayer = {
   speedIdx: 1,
   isOpen: false,
   isDesktopFs: false,
+  isMobileFs: false,
   _hasHistoryEntry: false,
   _skipNextPop: false,
   _netRetries: 0,
   _retryTimer: null,
   _manifestParsed: false,
+  _pinchStartDist: 0,
+  _pinchStartMidY: 0,
+  _pinchHandled: false,
   lastTapTime: 0,
   onFavChange: null,
 
@@ -191,10 +195,68 @@ const MedhatPlayer = {
     v.addEventListener('durationchange', () => this.syncSeekUI());
     v.addEventListener('error', () => {
       if (!this.isOpen || !e.embed.classList.contains('hidden')) return;
-      this.handleStreamError('تعذّر فك ترميز البث أو الرابط لا يستجيب.');
+      if (!navigator.onLine) {
+        this.handleStreamError(
+          'باين إن الموبايل أو الواي فاي فصل نت خالص! راجع الباقة أو الراوتر وجرّب تاني.',
+          'النت فاصل عندك يا معلم 📶'
+        );
+      } else {
+        this.handleStreamError(
+          'النت عندك تمام بس القناة مش راضية تتفك أو الرابط واقع من السيرفر نفسه. جرّب سيرفر بديل أو قناة تانية!',
+          'السيرفر مش متجاوب معانا 😵'
+        );
+      }
     });
 
+    // Two-finger pinch-in OR pull-back gesture to exit fullscreen on mobile!
+    e.overlay.addEventListener('touchstart', (ev) => {
+      if (ev.touches.length === 2) {
+        const t1 = ev.touches[0];
+        const t2 = ev.touches[1];
+        this._pinchStartDist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+        this._pinchStartMidY = (t1.clientY + t2.clientY) / 2;
+        this._pinchHandled = false;
+      }
+    }, { passive: true });
+
+    e.overlay.addEventListener('touchmove', (ev) => {
+      if (ev.touches.length !== 2 || this._pinchHandled) return;
+      const t1 = ev.touches[0];
+      const t2 = ev.touches[1];
+      const curDist = Math.hypot(t1.clientX - t2.clientX, t1.clientY - t2.clientY);
+      const curMidY = (t1.clientY + t2.clientY) / 2;
+      const pinchedIn = this._pinchStartDist - curDist > 55;
+      const pulledBack = curMidY - this._pinchStartMidY > 80;
+
+      if (pinchedIn || pulledBack) {
+        this._pinchHandled = true;
+        const isFs = Boolean(
+          document.fullscreenElement ||
+          document.webkitFullscreenElement ||
+          this.isDesktopFs ||
+          this.isMobileFs
+        );
+        if (isFs) {
+          ev.preventDefault();
+          this.exitAllFullscreen();
+          window.showToast && window.showToast('تم إلغاء ملء الشاشة 🤏');
+        } else if (!e.zapPanel.classList.contains('hidden')) {
+          ev.preventDefault();
+          e.zapPanel.classList.add('hidden');
+        }
+      }
+    }, { passive: false });
+
+    const resetPinch = () => {
+      this._pinchStartDist = 0;
+      this._pinchStartMidY = 0;
+      this._pinchHandled = false;
+    };
+    e.overlay.addEventListener('touchend', resetPinch, { passive: true });
+    e.overlay.addEventListener('touchcancel', resetPinch, { passive: true });
+
     document.addEventListener('fullscreenchange', () => this.syncFullscreenUI());
+    document.addEventListener('webkitfullscreenchange', () => this.syncFullscreenUI());
     v.addEventListener('webkitendfullscreen', () => this.syncFullscreenUI());
     document.addEventListener('keydown', (ev) => this.handleKeydown(ev));
   },
@@ -281,10 +343,18 @@ const MedhatPlayer = {
     if (this.isDesktopFs && window.pywebview && window.pywebview.api && window.pywebview.api.set_fullscreen) {
       window.pywebview.api.set_fullscreen(false).catch(() => {});
       this.isDesktopFs = false;
-      this.syncFullscreenUI();
-    } else if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
     }
+    if (this.isMobileFs) {
+      this.isMobileFs = false;
+      this.el.overlay.classList.remove('is-mobile-fs');
+    }
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      try {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch {}
+    }
+    this.syncFullscreenUI();
     try {
       if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
     } catch {}
@@ -355,7 +425,10 @@ const MedhatPlayer = {
         this.loadServer(hasHttpsAlt);
         return;
       }
-      this.handleStreamError('هذا البث يعتمد على رابط http:// والمتصفح يمنع تشغيله داخل صفحات https://. فعّل "HTTPS Proxy" من الإعدادات (Cloudflare Worker مجاني) لتشغيل كل القنوات في المتصفح، أو شغّلها من تطبيق APK / EXE / SS IPTV.');
+      this.handleStreamError(
+        'الرابط ده بيشتغل بـ http:// والمتصفح بيمنعه جوه صفحات https://. شغّل القناة من تطبيق APK أو EXE أو فعّل البروكسي من الإعدادات.',
+        'المتصفح مانع الرابط ده 🛡️'
+      );
       return;
     }
 
@@ -411,8 +484,11 @@ const MedhatPlayer = {
 
       hls.on(Hls.Events.ERROR, (_, data) => {
         if (!data.fatal) return;
+        const code = (data.response && data.response.code) ? Number(data.response.code) : 0;
+        // Don't waste retries on hard auth/not-found errors (401/403/404/410)
+        const isHardAuthError = code === 401 || code === 403 || code === 404 || code === 410;
         if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-          if (this._netRetries < 2) {
+          if (navigator.onLine && !isHardAuthError && this._netRetries < 2) {
             this._netRetries += 1;
             const attempt = this._netRetries;
             const delayMs = attempt === 1 ? 1000 : 1800;
@@ -433,11 +509,13 @@ const MedhatPlayer = {
             this.loadServer(this.serverIndex + 1);
             return;
           }
-          this.handleStreamError('تعذّر الوصول لرابط البث — قد يكون السيرفر متوقفاً مؤقتاً أو عليه ضغط عالٍ.');
+          const errInfo = this.classifyError(data);
+          this.handleStreamError(errInfo.msg, errInfo.title);
         } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
           hls.recoverMediaError();
         } else {
-          this.handleStreamError('حدث خطأ أثناء تشغيل البث داخل المشغل.');
+          const errInfo = this.classifyError(data);
+          this.handleStreamError(errInfo.msg, errInfo.title);
         }
       });
       return;
@@ -450,11 +528,57 @@ const MedhatPlayer = {
     });
   },
 
-  handleStreamError(message) {
+  classifyError(data) {
+    if (!navigator.onLine) {
+      return {
+        title: 'النت فاصل عندك يا معلم 📶',
+        msg: 'باين إن الموبايل أو الواي فاي فصل نت خالص! راجع الباقة أو الراوتر وبعدين دوس إعادة المحاولة.'
+      };
+    }
+    const code = (data && data.response && data.response.code) ? Number(data.response.code) : 0;
+    const details = String((data && data.details) || '');
+
+    if (code === 401 || code === 403) {
+      return {
+        title: 'السيرفر قافل الباب في وشنا 🔒',
+        msg: `المشكلة مش من النت عندك خالص — السيرفر الأصلي بتاع القناة قفل البث أو طلب تصريح دخول (${code}). جرّب قناة تانية لحد ما المصدر يرجع يفتح!`
+      };
+    }
+    if (code === 404 || code === 410) {
+      return {
+        title: 'الرابط اتشال من السيرفر 🧹',
+        msg: `النت عندك زي الفل، بس القناة نفسها غيّرت رابطها أو وقفت البث مؤقتاً (${code}). دوس تحديث للقسم أو جرّب قناة تانية.`
+      };
+    }
+    if (code >= 500) {
+      return {
+        title: 'السيرفر واقع ومُجهَد دلوقتي 😵',
+        msg: `المشكلة مش من عندك — سيرفر القناة عليه ضغط عالي أو واقع مؤقتاً (${code}). استنى ثواني وجرّب إعادة المحاولة أو انقل لسيرفر بديل!`
+      };
+    }
+    if (/TimeOut|timeout/i.test(details)) {
+      return {
+        title: 'السيرفر نايم ومش بيرد ⏳',
+        msg: 'اتأخر جداً في الرد! يا إما النت عندك تقيل شوية يا إما السيرفر مهنّج من الزحمة. جرّب إعادة المحاولة أو قلل الجودة.'
+      };
+    }
+    if (data && data.type === (window.Hls && Hls.ErrorTypes.MEDIA_ERROR)) {
+      return {
+        title: 'الصورة مهنّجة من المصدر 🎬',
+        msg: 'حصل لخبطة في تشغيل ملف الفيديو نفسه. جرّب إعادة المحاولة أو بدّل السيرفر.'
+      };
+    }
+    return {
+      title: 'مش عارفين نوصل للسيرفر 📡',
+      msg: 'حصل مشكلة في الاتصال — لو باقي القنوات شغالة عندك يبقى العيب من السيرفر نفسه، ولو كله واقف يبقى بص ع النت عندك!'
+    };
+  },
+
+  handleStreamError(message, title = 'السيرفر مش راضي يفتح 😕') {
     this.setLoading(false);
     const ch = this.currentChannel;
     const hasNextServer = ch && ch.servers && this.serverIndex + 1 < ch.servers.length;
-    this.el.errorTitle.textContent = 'تعذّر تشغيل هذا السيرفر';
+    this.el.errorTitle.textContent = title;
     this.el.errorMsg.textContent = message;
     this.el.nextServerErrBtn.classList.toggle('hidden', !hasNextServer);
     this.el.error.classList.remove('hidden');
@@ -715,6 +839,28 @@ const MedhatPlayer = {
     }
   },
 
+  async exitAllFullscreen() {
+    if (this.isDesktopFs && window.pywebview && window.pywebview.api && typeof window.pywebview.api.set_fullscreen === 'function') {
+      await window.pywebview.api.set_fullscreen(false).catch(() => {});
+      this.isDesktopFs = false;
+    }
+    if (this.isMobileFs) {
+      this.isMobileFs = false;
+      this.el.overlay.classList.remove('is-mobile-fs');
+    }
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch {}
+    }
+    try {
+      if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+    } catch {}
+    window.scrollTo(0, 0);
+    this.syncFullscreenUI();
+  },
+
   async toggleFullscreen() {
     try {
       // Native Windows EXE (pywebview / WebView2) true OS fullscreen
@@ -726,21 +872,36 @@ const MedhatPlayer = {
         return;
       }
 
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-        if (screen.orientation && screen.orientation.unlock) {
-          screen.orientation.unlock();
-        }
-      } else if (this.el.overlay.requestFullscreen) {
-        await this.el.overlay.requestFullscreen();
-        if (screen.orientation && screen.orientation.lock) {
-          screen.orientation.lock('landscape').catch(() => {});
-        }
-      } else if (this.el.embed.classList.contains('hidden') && typeof this.el.video.webkitEnterFullscreen === 'function') {
-        this.el.video.webkitEnterFullscreen();
-      } else if (this.el.overlay.webkitRequestFullscreen) {
-        this.el.overlay.webkitRequestFullscreen();
+      if (document.fullscreenElement || document.webkitFullscreenElement || this.isMobileFs) {
+        await this.exitAllFullscreen();
+        this.showControls();
+        return;
       }
+
+      if (this.el.overlay.requestFullscreen) {
+        try {
+          await this.el.overlay.requestFullscreen();
+          if (screen.orientation && screen.orientation.lock) {
+            screen.orientation.lock('landscape').catch(() => {});
+          }
+          this.syncFullscreenUI();
+          return;
+        } catch {}
+      }
+
+      // iPhone Safari fallback for native HLS/MP4 video
+      if (this.el.embed.classList.contains('hidden') && typeof this.el.video.webkitEnterFullscreen === 'function') {
+        try {
+          this.el.video.webkitEnterFullscreen();
+          return;
+        } catch {}
+      }
+
+      // Last fallback: CSS full-viewport expand (great for embedded iframes on mobile)
+      this.isMobileFs = true;
+      this.el.overlay.classList.add('is-mobile-fs');
+      this.syncFullscreenUI();
+      this.showControls();
     } catch {}
   },
 
@@ -783,7 +944,7 @@ const MedhatPlayer = {
   },
 
   syncFullscreenUI() {
-    const fs = Boolean(document.fullscreenElement || this.isDesktopFs);
+    const fs = Boolean(document.fullscreenElement || document.webkitFullscreenElement || this.isDesktopFs || this.isMobileFs);
     this.el.fsEnterIcon.classList.toggle('hidden', fs);
     this.el.fsExitIcon.classList.toggle('hidden', !fs);
   },
@@ -816,14 +977,8 @@ const MedhatPlayer = {
       this.el.qualityPopup.classList.add('hidden');
       return true;
     }
-    if (document.fullscreenElement || document.webkitFullscreenElement) {
-      try {
-        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
-        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-      } catch {}
-      try {
-        if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
-      } catch {}
+    if (document.fullscreenElement || document.webkitFullscreenElement || this.isMobileFs) {
+      this.exitAllFullscreen();
       return true;
     }
     if (this.isDesktopFs) {

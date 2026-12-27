@@ -173,16 +173,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   background: #2b1416;
   border: 1px solid rgba(255, 69, 80, 0.5);
   color: #ffb8bc;
-  padding: 8px 16px;
-  border-radius: 99px;
+  padding: 8px 14px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
-  font-size: 0.84rem;
+  font-size: 0.8rem;
   font-weight: 600;
   box-shadow: var(--shadow);
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
   max-width: 92vw;
+  width: max-content;
 }
 .update-banner {
   position: sticky;
@@ -470,7 +473,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px 10px;
   margin: 18px 0 12px;
 }
 .section-head h2 {
@@ -737,7 +741,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   border-color: rgba(229, 9, 20, 0.45);
   box-shadow: 0 8px 24px rgba(229, 9, 20, 0.12);
 }
-.match-card.compact { width: 295px; }
+.match-card.compact { width: min(295px, 84vw); }
 .match-league {
   display: flex;
   align-items: center;
@@ -1473,11 +1477,23 @@ video::cue {
 .player-overlay {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
   z-index: 2000;
   background: #000;
   display: flex;
   overflow: hidden;
   user-select: none;
+  touch-action: manipulation;
+}
+.player-overlay.is-mobile-fs {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  z-index: 9999 !important;
 }
 .player-stage {
   position: relative;
@@ -1488,12 +1504,17 @@ video::cue {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+  touch-action: none;
 }
 #videoEl {
   width: 100%;
   height: 100%;
+  max-width: 100%;
+  max-height: 100%;
   object-fit: contain;
   background: #000;
+  touch-action: none;
 }
 #videoEl.fit-cover { object-fit: cover; }
 #videoEl.fit-fill { object-fit: fill; }
@@ -1908,14 +1929,76 @@ video::cue {
   .channels-grid { grid-template-columns: repeat(6, 1fr); }
 }
 
+@media (max-width: 640px) {
+  #headerTvModeBtn { display: none; }
+  .app-header { padding: 0 8px; gap: 6px; }
+  .header-start, .header-actions { gap: 3px; }
+  .header-logo { width: 30px; height: 30px; }
+  .header-title { font-size: 1rem; }
+  .icon-btn { width: 36px; height: 36px; border-radius: 10px; }
+  .main-content { padding: 12px 10px 24px; }
+  .hero-banner { padding: 15px 14px; border-radius: 15px; }
+  .hero-desc { font-size: 0.84rem; }
+  .hero-actions { width: 100%; }
+  .hero-actions .btn { flex: 1; min-width: 0; font-size: 0.82rem; padding: 9px 10px; }
+  .categories-grid { gap: 9px; }
+  .cat-card { min-height: 104px; padding: 12px; border-radius: 14px; }
+  .cat-icon { width: 38px; height: 38px; font-size: 1.2rem; }
+  .cat-name { font-size: 0.92rem; margin-top: 8px; }
+  .cat-sub { font-size: 0.7rem; }
+  .channels-grid { gap: 9px; }
+  .channel-card { padding: 12px 8px 10px; }
+  .ch-logo-box { width: 54px; height: 54px; }
+  .ch-name { font-size: 0.8rem; }
+  .ch-row-card { padding: 9px 10px; gap: 8px; }
+  .ch-row-num { min-width: 28px; height: 28px; font-size: 0.78rem; }
+  .ch-row-logo { width: 38px; height: 38px; }
+  .ch-row-name { font-size: 0.86rem; }
+  .vod-grid { gap: 10px; }
+  .vod-info { padding: 8px 9px; }
+  .vod-title { font-size: 0.82rem; }
+  .match-body { padding: 12px 10px; gap: 6px; }
+  .team-crest { width: 42px; height: 42px; }
+  .team-name { font-size: 0.8rem; }
+  .match-score { font-size: 1.2rem; }
+  .match-footer { padding: 8px 10px; font-size: 0.72rem; flex-wrap: wrap; }
+  .modal-card { max-height: 90dvh; }
+  .modal-body input, .modal-body select, .modal-body textarea,
+  .search-input-box input, .field input, .field select, .field textarea {
+    font-size: 16px;
+  }
+  .player-top {
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left));
+    gap: 6px;
+  }
+  .player-title { font-size: 0.9rem; }
+  .player-stats-pill { display: none; }
+  .player-bottom {
+    padding: 8px max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    gap: 6px;
+  }
+  .player-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 4px;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ptool-group { gap: 2px; flex-shrink: 0; }
+  .p-btn { width: 36px; height: 36px; flex-shrink: 0; }
+  #playerFullscreenBtn { width: 40px; height: 40px; background: rgba(255, 255, 255, 0.14); }
+  .p-chip-btn { padding: 5px 8px; font-size: 0.72rem; white-space: nowrap; }
+}
+
 @media (max-width: 520px) {
-  .p-volume { display: none; }
+  .p-volume, #playerPipBtn, #playerReplayBtn { display: none; }
   .player-center { gap: 18px; }
-  .p-play-main { width: 64px; height: 64px; }
-  .p-circle-btn { width: 46px; height: 46px; }
+  .p-play-main { width: 62px; height: 62px; }
+  .p-circle-btn { width: 44px; height: 44px; }
   .player-zap-panel {
     position: absolute;
     inset: 0 0 0 auto;
     height: 100%;
+    width: min(290px, 86vw);
   }
 }

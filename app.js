@@ -286,7 +286,7 @@ const App = {
       if (MedhatPlayer.isOpen) {
         const stillPlayer = ev.state && ev.state.medhatOverlay === 'player';
         if (!stillPlayer) {
-          if (document.fullscreenElement || document.webkitFullscreenElement || MedhatPlayer.isDesktopFs) {
+          if (document.fullscreenElement || document.webkitFullscreenElement || MedhatPlayer.isDesktopFs || MedhatPlayer.isMobileFs) {
             MedhatPlayer.handleBack();
             return;
           }
