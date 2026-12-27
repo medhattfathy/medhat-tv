@@ -7,8 +7,8 @@ const DEFAULT_HTTPS_PROXY_URL = 'https://medhat-tv-proxy.medhat-faa2.workers.dev
 const ADMIN_API_BASE = 'https://medhat-tv-proxy.medhat-faa2.workers.dev';
 const DEFAULT_UPDATE_URL = 'https://medhattfathy.github.io/medhat-tv/version.json';
 
-const APP_VERSION = '2.4.0';
-const APP_VERSION_CODE = 240;
+const APP_VERSION = '2.5.0';
+const APP_VERSION_CODE = 250;
 
 const STORAGE_KEYS = {
   favorites: 'medhat_tv_favorites_v1',
@@ -57,10 +57,22 @@ const ARABIC_COUNTRY_FEEDS = [
   { code: 'sd', url: 'https://iptv-org.github.io/iptv/countries/sd.m3u' },
   { code: 'ly', url: 'https://iptv-org.github.io/iptv/countries/ly.m3u' },
   { code: 'ye', url: 'https://iptv-org.github.io/iptv/countries/ye.m3u' },
-  { code: 'ps', url: 'https://iptv-org.github.io/iptv/countries/ps.m3u' }
+  { code: 'ps', url: 'https://iptv-org.github.io/iptv/countries/ps.m3u' },
+  // Backup Free-TV/IPTV feeds (independent non-omxx official FTA sources!)
+  { code: 'ftv_eg', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_egypt.m3u8', country: 'EG' },
+  { code: 'ftv_ae', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_united_arab_emirates.m3u8', country: 'AE' },
+  { code: 'ftv_sa', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_saudi_arabia.m3u8', country: 'SA' },
+  { code: 'ftv_qa', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_qatar.m3u8', country: 'QA' },
+  { code: 'ftv_lb', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_lebanon.m3u8', country: 'LB' },
+  { code: 'ftv_iq', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_iraq.m3u8', country: 'IQ' },
+  { code: 'ftv_news', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_zz_news_ar.m3u8', country: 'AR' }
 ];
 
 const PLAYLIST_PRESETS = [
+  { id: 'preset_ftv_eg', name: '🇪🇬 مصر — مصدر احتياطي (Free-TV)', category: 'egypt', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_egypt.m3u8' },
+  { id: 'preset_ftv_ae', name: '🇦🇪 الإمارات و MBC — احتياطي (Free-TV)', category: 'arabic', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_united_arab_emirates.m3u8' },
+  { id: 'preset_ftv_sa', name: '🇸🇦 السعودية — احتياطي (Free-TV)', category: 'arabic', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_saudi_arabia.m3u8' },
+  { id: 'preset_ftv_news', name: '📰 أخبار عربية — احتياطي (Free-TV)', category: 'news', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_zz_news_ar.m3u8' },
   { id: 'preset_sports', name: 'الرياضة و beIN (iptv-org)', category: 'sports', url: 'https://iptv-org.github.io/iptv/categories/sports.m3u' },
   { id: 'preset_ara', name: 'كل القنوات العربية (iptv-org)', category: 'arabic', url: 'https://iptv-org.github.io/iptv/languages/ara.m3u' },
   { id: 'preset_eg', name: 'قنوات مصر (iptv-org)', category: 'egypt', url: 'https://iptv-org.github.io/iptv/countries/eg.m3u' },
@@ -186,6 +198,60 @@ const DEFAULT_ARABIC_VOD = [
     desc: 'مسرحية كوميدية كاملة 3 ساعات.'
   }
 ];
+
+// Official verified free beIN SPORTS backups (always HTTPS, zero omxx dependency!)
+const OFFICIAL_BEIN_BACKUPS = [
+  {
+    id: 'official_bein_yt_live',
+    name: 'beIN SPORTS (بث YouTube الرسمي — لايف)',
+    category: 'bein',
+    country: 'QA',
+    logo: '',
+    group: 'beIN SPORTS • YouTube الرسمي',
+    isLive: true,
+    isArabic: true,
+    sourceId: 'official_yt',
+    servers: [{ label: 'YouTube الرسمي (لايف)', url: 'https://www.youtube.com/embed/live_stream?channel=UCJUCcJUeh0Cz2xyKwkw5Q1w' }]
+  },
+  {
+    id: 'official_bein_xtra_fast',
+    name: 'beIN SPORTS XTRA (1080p الرسمي)',
+    category: 'bein',
+    country: 'US',
+    logo: '',
+    group: 'beIN SPORTS • بث مجاني رسمي',
+    isLive: true,
+    isArabic: false,
+    sourceId: 'official_yt',
+    servers: [{ label: 'سيرفر رسمي (1080p HTTPS)', url: 'https://bein-xtra-bein.amagi.tv/playlist.m3u8', quality: '1080p' }]
+  },
+  {
+    id: 'official_bein_xtra_es_fast',
+    name: 'beIN SPORTS XTRA Español (1080p الرسمي)',
+    category: 'bein',
+    country: 'US',
+    logo: '',
+    group: 'beIN SPORTS • بث مجاني رسمي',
+    isLive: true,
+    isArabic: false,
+    sourceId: 'official_yt',
+    servers: [{ label: 'سيرفر رسمي (1080p HTTPS)', url: 'https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol.m3u8', quality: '1080p' }]
+  }
+];
+
+function prioritizeServers(servers) {
+  if (!Array.isArray(servers) || servers.length < 2) return servers || [];
+  return [...servers].sort((a, b) => {
+    const score = (s) => {
+      const u = String((s && s.url) || '').toLowerCase();
+      if (u.includes('youtube.com/embed/')) return 0;
+      if (u.startsWith('https://') && !u.includes('omxx.net')) return 1;
+      if (!u.includes('omxx.net')) return 2;
+      return 3; // put omxx last as fallback while it returns 401
+    };
+    return score(a) - score(b);
+  });
+}
 
 // Official verified Egyptian sports YouTube channels (play live automatically whenever broadcasting!)
 const OFFICIAL_EG_SPORTS_CHANNELS = [
@@ -658,7 +724,7 @@ const DataStore = {
     if (!playlistId) return [];
     if (!this.episodesMap) {
       try {
-        const res = await fetch('./episodes.json?v=28');
+        const res = await fetch('./episodes.json?v=29');
         this.episodesMap = res.ok ? await res.json() : {};
       } catch {
         this.episodesMap = {};
@@ -681,6 +747,7 @@ const DataStore = {
     };
     const adminCh = Array.isArray(this.remoteConfig.customChannels) ? this.remoteConfig.customChannels : [];
     pushList(adminCh);
+    pushList(OFFICIAL_BEIN_BACKUPS);
     pushList(OFFICIAL_EG_SPORTS_CHANNELS);
     pushList(this.customChannels);
     Object.values(this.publicChannelsByCat).forEach(pushList);
@@ -691,7 +758,7 @@ const DataStore = {
     const all = this.getAllChannels().filter(isBeinChannel);
     const merged = new Map();
     for (const ch of all) {
-      const key = normalizeChannelKey(ch.name) || ch.id;
+      const key = ch.sourceId === 'official_yt' ? `yt_${ch.id}` : (normalizeChannelKey(ch.name) || ch.id);
       if (merged.has(key)) {
         const existing = merged.get(key);
         for (const s of ch.servers || []) {
@@ -699,9 +766,10 @@ const DataStore = {
             existing.servers.push({ label: makeServerLabel(existing.servers.length + 1, ch.name, s.url), url: s.url, quality: s.quality || '' });
           }
         }
+        existing.servers = prioritizeServers(existing.servers);
         if (!existing.logo && ch.logo) existing.logo = ch.logo;
       } else {
-        merged.set(key, { ...ch, servers: [...(ch.servers || [])] });
+        merged.set(key, { ...ch, servers: prioritizeServers([...(ch.servers || [])]) });
       }
     }
     return sortBeinChannels(Array.from(merged.values()));
@@ -738,6 +806,11 @@ const DataStore = {
         if (!seen.has(ch.id)) { seen.add(ch.id); result.push(ch); }
       });
     }
+    if (catId === 'sports' || catId === 'arabic') {
+      OFFICIAL_BEIN_BACKUPS.forEach((ch) => {
+        if (!seen.has(ch.id)) { seen.add(ch.id); result.push(ch); }
+      });
+    }
     add(this.customChannels);
     add(this.publicChannelsByCat[catId] || []);
     // Inject Arabic channels from ara.m3u & Arab country feeds into Movies, Kids, Entertainment, Sports, News, Documentary!
@@ -764,10 +837,11 @@ const DataStore = {
             ex.servers.push({ label: makeServerLabel(ex.servers.length + 1, ch.name, s.url), url: s.url, quality: s.quality || '' });
           }
         }
+        ex.servers = prioritizeServers(ex.servers);
         if (!ex.logo && ch.logo) ex.logo = ch.logo;
         if (isArabicChannel(ch)) ex.isArabic = true;
       } else {
-        dedup.set(key, { ...ch, servers: [...(ch.servers || [])] });
+        dedup.set(key, { ...ch, servers: prioritizeServers([...(ch.servers || [])]) });
       }
     }
 
@@ -841,12 +915,12 @@ const DataStore = {
         if (!res.ok) return;
         const txt = await res.text();
         this.publicChannelsByCat[`ar_${f.code}`] = parseM3U(txt, {
-          fallbackCategory: 'arabic',
+          fallbackCategory: f.code === 'ftv_news' ? 'news' : (f.code === 'ftv_eg' ? 'egypt' : 'arabic'),
           sourceId: `pub_ar_${f.code}`,
-          autoCategorize: false,
+          autoCategorize: f.code.startsWith('ftv_'),
           maxChannels: 180,
           markArabic: true,
-          forceCountry: f.code.toUpperCase()
+          forceCountry: f.country || f.code.toUpperCase()
         });
       })
     );
