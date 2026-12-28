@@ -7,8 +7,8 @@ const DEFAULT_HTTPS_PROXY_URL = 'https://medhat-tv-proxy.medhat-faa2.workers.dev
 const ADMIN_API_BASE = 'https://medhat-tv-proxy.medhat-faa2.workers.dev';
 const DEFAULT_UPDATE_URL = 'https://medhattfathy.github.io/medhat-tv/version.json';
 
-const APP_VERSION = '2.6.0';
-const APP_VERSION_CODE = 260;
+const APP_VERSION = '2.6.1';
+const APP_VERSION_CODE = 261;
 
 const STORAGE_KEYS = {
   favorites: 'medhat_tv_favorites_v1',
@@ -224,6 +224,18 @@ const OFFICIAL_BEIN_BACKUPS = [
     servers: [{ label: 'YouTube الرسمي (لايف)', url: 'https://www.youtube.com/embed/live_stream?channel=UCJUCcJUeh0Cz2xyKwkw5Q1w' }]
   },
   {
+    id: 'official_bein_usa_yt_live',
+    name: 'beIN SPORTS USA (بث YouTube الرسمي — لايف)',
+    category: 'bein',
+    country: 'US',
+    logo: '',
+    group: 'beIN SPORTS • YouTube الرسمي',
+    isLive: true,
+    isArabic: false,
+    sourceId: 'official_yt',
+    servers: [{ label: 'YouTube الرسمي (لايف)', url: 'https://www.youtube.com/embed/live_stream?channel=UC0YatYmg5JRYzXJPxIdRd8g' }]
+  },
+  {
     id: 'official_bein_xtra_fast',
     name: 'beIN SPORTS XTRA (1080p الرسمي)',
     category: 'bein',
@@ -246,6 +258,695 @@ const OFFICIAL_BEIN_BACKUPS = [
     isArabic: false,
     sourceId: 'official_yt',
     servers: [{ label: 'سيرفر رسمي (1080p HTTPS)', url: 'https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol.m3u8', quality: '1080p' }]
+  }
+];
+
+// Original 40-channel beIN SPORTS list restored from Medhat-TV-LG.m3u
+// Note: edge02.cdn.omxx.net currently requires Bearer auth (HTTP 401); any working/non-omxx server takes priority.
+const RESTORED_BEIN_CHANNELS = [
+  {
+    "id": "restored_bein_0_bein_sports_news_1080p",
+    "name": "beIN Sports News (1080p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/ZNjQzR5.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (1080p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sports_news/index.m3u8",
+        "quality": "1080p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_1_bein_sports_720p",
+    "name": "beIN Sports (720p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/RLrMBlm.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (720p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_hd/index.m3u8",
+        "quality": "720p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_2_bein_sports_1_720p",
+    "name": "beIN Sports 1 (720p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/Vtk2cGI.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (720p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_1_fhd/index.m3u8",
+        "quality": "720p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_3_bein_sports_2_720p",
+    "name": "beIN Sports 2 (720p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/vUJZSvs.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (720p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_2_fhd/index.m3u8",
+        "quality": "720p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_4_bein_sports_3_720p",
+    "name": "beIN Sports 3 (720p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/UYSMao3.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (720p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_3_fhd/index.m3u8",
+        "quality": "720p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_5_bein_sports_4_1080p",
+    "name": "beIN Sports 4 (1080p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/vwAgJNi.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (1080p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_4_fhd/index.m3u8",
+        "quality": "1080p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_6_bein_sports_5_1080p",
+    "name": "beIN Sports 5 (1080p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/2Rha5aY.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (1080p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_5_fhd/index.m3u8",
+        "quality": "1080p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_7_bein_sports_6_1080p",
+    "name": "beIN Sports 6 (1080p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/0wBdLYb.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (1080p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_6_fhd/index.m3u8",
+        "quality": "1080p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_8_bein_sports_7_1080p",
+    "name": "beIN Sports 7 (1080p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/iODFwZi.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (1080p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_7_fhd/index.m3u8",
+        "quality": "1080p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_9_bein_sports_8_1080p",
+    "name": "beIN Sports 8 (1080p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/CaFEyVn.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (1080p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_8_fhd/index.m3u8",
+        "quality": "1080p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_10_bein_sports_9_1080p",
+    "name": "beIN Sports 9 (1080p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://assets.bein.com/mena/sites/3/2023/09/logos-_beINSPORTS9.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (1080p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_9_fhd/index.m3u8",
+        "quality": "1080p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_11_bein_sports_xtra_1_1080p",
+    "name": "beIN Sports Xtra 1 (1080p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/O9lTxQA.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (1080p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_xtra_1_hd/index.m3u8",
+        "quality": "1080p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_12_bein_sports_xtra_2_1080p",
+    "name": "beIN Sports Xtra 2 (1080p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/08Y2CW1.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (1080p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_xtra_2_hd/index.m3u8",
+        "quality": "1080p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_13_bein_sports_xtra_3_1080p",
+    "name": "beIN Sports Xtra 3 (1080p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://beinsportsksa.net/wp-content/themes/bein/assets/images/channels/logos-_beINSPORTSXTRA3.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (1080p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_xtra_3_hd/index.m3u8",
+        "quality": "1080p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_14_bein_sports_xtra_4_720p",
+    "name": "beIN Sports Xtra 4 (720p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRclZPKBJ19uLwHVtsdzc0a_SMaxHne7MiyG8KRmB-FlkPwiEMF6YXpp5pG&s=10",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (720p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_xtra_4_hd/index.m3u8",
+        "quality": "720p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_15_bein_sports_xtra_5_720p",
+    "name": "beIN Sports Xtra 5 (720p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRSkp6IxRtgjtowTSi2Kc4dwr7IQTWeksc74Dhwczn7xmHUdLtK78r_lVA&s=10",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (720p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_xtra_5_hd/index.m3u8",
+        "quality": "720p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_16_bein_sports_xtra_6_720p",
+    "name": "beIN Sports Xtra 6 (720p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTTgsn6DAZ83OYm60D1GTM45z_7Gwg3Mj7hz-SXQ7kCF2bZOx2ZrOo4LnE&s=10",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (720p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_xtra_6_hd/index.m3u8",
+        "quality": "720p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_17_bein_sports_xtra_7_720p",
+    "name": "beIN Sports Xtra 7 (720p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://beinsportsksa.net/wp-content/themes/bein/assets/images/channels/beIN_SPORTS_XTRA_07_bein.com_.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (720p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_xtra_7_hd/index.m3u8",
+        "quality": "720p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_18_bein_sports_xtra_8_720p",
+    "name": "beIN Sports Xtra 8 (720p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://beinsportsksa.net/wp-content/themes/bein/assets/images/channels/beIN_SPORTS_XTRA_08_Bein.com_.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (720p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_xtra_8_hd/index.m3u8",
+        "quality": "720p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_19_bein_sports_xtra_9_720p",
+    "name": "beIN Sports Xtra 9 (720p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://beinsportsksa.net/wp-content/themes/bein/assets/images/channels/beIN_SPORTS_XTRA_Digital_09_Bein.com_.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (720p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_xtra_9_hd/index.m3u8",
+        "quality": "720p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_21_bein_4k_2160p",
+    "name": "beIN 4K (2160p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/TTxh9tZ.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (4K)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_4k_hdr/index.m3u8",
+        "quality": "4K"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_22_bein_drama_1_720p",
+    "name": "beIN Drama 1 (720p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/d6AGFro.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (720p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_drama_hd/index.m3u8",
+        "quality": "720p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_23_bein_gourmet_720p",
+    "name": "beIN Gourmet (720p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/Iqvl7GS.png",
+    "group": "beIN SPORTS العربية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (720p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_gourmet_hd/index.m3u8",
+        "quality": "720p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_24_bein_sports_english_1_10",
+    "name": "beIN Sports English 1 (1080p)",
+    "category": "bein",
+    "country": "",
+    "logo": "https://i.imgur.com/uqVwDrB.png",
+    "group": "beIN SPORTS English",
+    "isLive": true,
+    "isArabic": false,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (1080p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_1_en_hd/index.m3u8",
+        "quality": "1080p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_25_bein_sports_english_2",
+    "name": "beIN Sports English 2",
+    "category": "bein",
+    "country": "",
+    "logo": "https://i.imgur.com/dWNbCyx.png",
+    "group": "beIN SPORTS English",
+    "isLive": true,
+    "isArabic": false,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1",
+        "url": "https://ranapkz.site/RANAPKX73/MAXCDN9/play.php?id=1313540",
+        "quality": ""
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_27_bein_sports_1_france_108",
+    "name": "beIN Sports 1 France (1080p)",
+    "category": "bein",
+    "country": "",
+    "logo": "https://i.imgur.com/Vtk2cGI.png",
+    "group": "beIN SPORTS France",
+    "isLive": true,
+    "isArabic": false,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (1080p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_sport_1_fr_hd/index.m3u8",
+        "quality": "1080p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_28_bein_sports_2_france",
+    "name": "beIN Sports 2 France",
+    "category": "bein",
+    "country": "",
+    "logo": "https://i.imgur.com/vUJZSvs.png",
+    "group": "beIN SPORTS France",
+    "isLive": true,
+    "isArabic": false,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1",
+        "url": "https://ranapkz.site/RANAPKX73/MAXCDN9/play.php?id=941422",
+        "quality": ""
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_29_bein_sports_1_turk_1080p",
+    "name": "beIN Sports 1 Turk (1080p)",
+    "category": "bein",
+    "country": "",
+    "logo": "https://static.wikia.nocookie.net/logopedia/images/2/27/BeinSports1.svg/revision/latest?cb=20230910184457",
+    "group": "beIN SPORTS Turk",
+    "isLive": true,
+    "isArabic": false,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (1080p)",
+        "url": "http://edge02.cdn.omxx.net/live/tr/tr/unit/beIN_Sports_1/index.m3u8",
+        "quality": "1080p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_30_bein_sports_2_turk_1080p",
+    "name": "beIN Sports 2 Turk (1080p)",
+    "category": "bein",
+    "country": "",
+    "logo": "https://static.wikia.nocookie.net/logopedia/images/4/40/BeinSports2.svg/revision/latest?cb=20230910185720",
+    "group": "beIN SPORTS Turk",
+    "isLive": true,
+    "isArabic": false,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (1080p)",
+        "url": "http://edge02.cdn.omxx.net/live/tr/tr/unit/beIN_Sports_2/index.m3u8",
+        "quality": "1080p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_31_bein_sports_3_turk_1080p",
+    "name": "beIN Sports 3 Turk (1080p)",
+    "category": "bein",
+    "country": "",
+    "logo": "https://static.wikia.nocookie.net/logopedia/images/5/53/BeIN_Sports_3_2017_Rectangle.png/revision/latest/scale-to-width-down/1000?cb=20251213114000",
+    "group": "beIN SPORTS Turk",
+    "isLive": true,
+    "isArabic": false,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (1080p)",
+        "url": "http://edge02.cdn.omxx.net/live/tr/tr/unit/beIN_Sports_3/index.m3u8",
+        "quality": "1080p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_32_bein_sports_4_turk_1080p",
+    "name": "beIN Sports 4 Turk (1080p)",
+    "category": "bein",
+    "country": "",
+    "logo": "https://static.wikia.nocookie.net/logopedia/images/9/96/Logo_bein_sports_4.png/revision/latest/scale-to-width-down/1000?cb=20251213115820",
+    "group": "beIN SPORTS Turk",
+    "isLive": true,
+    "isArabic": false,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (1080p)",
+        "url": "http://edge02.cdn.omxx.net/live/tr/tr/unit/beIN_Sports_4/index.m3u8",
+        "quality": "1080p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_33_bein_sports_usa_1080p",
+    "name": "beIN Sports USA (1080p)",
+    "category": "bein",
+    "country": "",
+    "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d6/BeIN_Sports_logo_%28vertical_version%29.svg/500px-BeIN_Sports_logo_%28vertical_version%29.svg.png",
+    "group": "beIN SPORTS دولية",
+    "isLive": true,
+    "isArabic": false,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (1080p)",
+        "url": "http://edge02.cdn.omxx.net/live/en/us/unit/bein_sports/index.m3u8",
+        "quality": "1080p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_34_bein_movies_1_premiere_7",
+    "name": "beIN Movies 1 Premiere (720p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/SmAq8yM.png",
+    "group": "beIN SPORTS دولية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (720p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_movies_hd_1/index.m3u8",
+        "quality": "720p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_35_bein_series_1_720p",
+    "name": "beIN Series 1 (720p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/nCkbPOD.png",
+    "group": "beIN SPORTS دولية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (720p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_series_hd_1/index.m3u8",
+        "quality": "720p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_36_bein_movies_2_action_720",
+    "name": "beIN Movies 2 Action (720p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/jMGd93V.png",
+    "group": "beIN SPORTS دولية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (720p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_movies_hd_2/index.m3u8",
+        "quality": "720p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_37_bein_series_2_720p",
+    "name": "beIN Series 2 (720p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/c0B8bmf.png",
+    "group": "beIN SPORTS دولية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (720p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_series_hd_2/index.m3u8",
+        "quality": "720p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_38_bein_movies_3_drama_720p",
+    "name": "beIN Movies 3 Drama (720p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/STmIWSa.png",
+    "group": "beIN SPORTS دولية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (720p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_movies_hd_3/index.m3u8",
+        "quality": "720p"
+      }
+    ]
+  },
+  {
+    "id": "restored_bein_39_bein_movies_4_family_720",
+    "name": "beIN Movies 4 Family (720p)",
+    "category": "bein",
+    "country": "QA",
+    "logo": "https://i.imgur.com/CjFA3mj.png",
+    "group": "beIN SPORTS دولية",
+    "isLive": true,
+    "isArabic": true,
+    "sourceId": "restored_bein",
+    "servers": [
+      {
+        "label": "سيرفر 1 (720p)",
+        "url": "http://edge02.cdn.omxx.net/live/ar/qa/bein/bein_movies_hd_4/index.m3u8",
+        "quality": "720p"
+      }
+    ]
   }
 ];
 
@@ -738,7 +1439,7 @@ const DataStore = {
     if (!playlistId) return [];
     if (!this.episodesMap) {
       try {
-        const res = await fetch('./episodes.json?v=30');
+        const res = await fetch('./episodes.json?v=31');
         this.episodesMap = res.ok ? await res.json() : {};
       } catch {
         this.episodesMap = {};
@@ -763,6 +1464,7 @@ const DataStore = {
     pushList(adminCh);
     pushList(OFFICIAL_BEIN_BACKUPS);
     pushList(OFFICIAL_EG_SPORTS_CHANNELS);
+    pushList(RESTORED_BEIN_CHANNELS);
     pushList(this.customChannels);
     Object.values(this.publicChannelsByCat).forEach(pushList);
     return out;

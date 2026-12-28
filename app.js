@@ -1066,7 +1066,7 @@ const App = {
         </div>
       </div>
       ${cat.id === 'bein'
-        ? `<div class="info-note" style="background:rgba(124,58,237,0.12);border-color:rgba(124,58,237,0.35);color:#ddd6fe"><span style="flex-shrink:0">🟣</span><span>قنوات <strong>beIN SPORTS</strong> مترتبة — العربي الأول (1، 2، 3...).</span></div>`
+        ? `<div class="info-note" style="background:rgba(124,58,237,0.12);border-color:rgba(124,58,237,0.35);color:#ddd6fe"><span style="flex-shrink:0">🟣</span><span>الليستة كاملة (العربي الأول 1، 2، 3...). القنوات الشغّالة رسمياً دلوقتي: <strong>beIN YouTube</strong> و<strong>beIN USA YouTube</strong> و<strong>XTRA 1080p</strong> و<strong>XTRA Español</strong>. باقي روابط السيرفر القديم (<code>omxx.net</code>) قافلة حالياً بكود <strong>401</strong> من المصدر — أول ما يفتح أو تضيف لها سيرفر هتشتغل ع طول.</span></div>`
         : (cat.sourceUrl ? `<div class="info-note"><span style="flex-shrink:0">ℹ️</span><span>قنوات مفتوحة شغالة ع الهواء — لو قناة وقفت جرّب السيرفر التاني أو دوس فحص القنوات.</span></div>` : '')}
       ${hiddenDeadCount > 0
         ? `<div class="info-note" style="margin-top:-6px"><span>🙈 تم إخفاء <strong>${hiddenDeadCount}</strong> قناة متوقفة.</span><button class="text-link-btn" id="showAllHiddenBtn">إظهار الكل</button></div>`
