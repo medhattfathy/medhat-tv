@@ -1,9 +1,9 @@
 {
-  "version": "2.5.0",
-  "versionCode": 250,
+  "version": "2.6.0",
+  "versionCode": 260,
   "force": false,
-  "title": "تحديث v2.5.0 — مصادر بديلة تلقائية (Free-TV) + بدائل beIN الرسمية! 🔄",
-  "notes": "• إضافة 7 مصادر احتياطية مجانية مستقلة من Free-TV/IPTV (مصر، الإمارات وMBC، السعودية، قطر، لبنان، العراق، الأخبار العربية) بدون الاعتماد على سيرفر omxx.net\n• ترتيب السيرفرات ذكياً تلقائياً: السيرفرات الرسمية/HTTPS المستقلة بتشتغل الأول دايماً عشان لو مصدر وقع الدنيا ما تقفش!\n• إضافة قناة beIN SPORTS الرسمية على YouTube (لايف) + beIN SPORTS XTRA 1080p وXTRA Español الرسميتين\n• إضافة قوائم Free-TV الاحتياطية كأزرار سريعة في صفحة ضيف قوايمك",
+  "title": "تحديث v2.6.0 — حل حجب CORS تلقائياً + تنظيف القنوات الميتة + world_ip_tv! 🔥",
+  "notes": "• تحويل تلقائي عبر البروكسي لو أي قناة HTTPS اتحجبت بسياسة CORS في المتصفح (خلّى beIN SPORTS XTRA 1080p وغيرها تشتغل في المتصفح مباشرة!)\n• تنظيف الكاش القديم تلقائياً (v4) لإزالة روابط omxx.net اللي قفلت نهائياً\n• إضافة 9 قوائم احتياطية يومية الفحص من Romaxa55/world_ip_tv (مصر، السعودية، الإمارات، قطر، العراق، عُمان، لبنان، الأردن، المغرب) مع تخطي روابط omxx الميتة",
   "apkUrl": "https://github.com/medhattfathy/medhat-tv-android/releases/latest",
   "exeUrl": "https://github.com/medhattfathy/medhat-tv-android/releases/latest"
 }

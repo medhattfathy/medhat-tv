@@ -7,8 +7,8 @@ const DEFAULT_HTTPS_PROXY_URL = 'https://medhat-tv-proxy.medhat-faa2.workers.dev
 const ADMIN_API_BASE = 'https://medhat-tv-proxy.medhat-faa2.workers.dev';
 const DEFAULT_UPDATE_URL = 'https://medhattfathy.github.io/medhat-tv/version.json';
 
-const APP_VERSION = '2.5.0';
-const APP_VERSION_CODE = 250;
+const APP_VERSION = '2.6.0';
+const APP_VERSION_CODE = 260;
 
 const STORAGE_KEYS = {
   favorites: 'medhat_tv_favorites_v1',
@@ -20,7 +20,7 @@ const STORAGE_KEYS = {
   reminders: 'medhat_tv_reminders_v1',
   healthCache: 'medhat_tv_health_cache_v1',
   remoteConfig: 'medhat_tv_remote_config_v1',
-  cachedStreams: 'medhat_tv_cached_streams_v3',
+  cachedStreams: 'medhat_tv_cached_streams_v4',
   cachedMatches: 'medhat_tv_cached_matches_v2',
   settings: 'medhat_tv_settings_v2'
 };
@@ -65,7 +65,17 @@ const ARABIC_COUNTRY_FEEDS = [
   { code: 'ftv_qa', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_qatar.m3u8', country: 'QA' },
   { code: 'ftv_lb', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_lebanon.m3u8', country: 'LB' },
   { code: 'ftv_iq', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_iraq.m3u8', country: 'IQ' },
-  { code: 'ftv_news', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_zz_news_ar.m3u8', country: 'AR' }
+  { code: 'ftv_news', url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_zz_news_ar.m3u8', country: 'AR' },
+  // Backup Romaxa55/world_ip_tv daily-verified Arab playlists (auto-skips dead omxx.net!)
+  { code: 'w_eg', url: 'https://raw.githubusercontent.com/Romaxa55/world_ip_tv/master/output/eg.m3u', country: 'EG', skipDeadOmxx: true },
+  { code: 'w_sa', url: 'https://raw.githubusercontent.com/Romaxa55/world_ip_tv/master/output/sa.m3u', country: 'SA', skipDeadOmxx: true },
+  { code: 'w_ae', url: 'https://raw.githubusercontent.com/Romaxa55/world_ip_tv/master/output/ae.m3u', country: 'AE', skipDeadOmxx: true },
+  { code: 'w_qa', url: 'https://raw.githubusercontent.com/Romaxa55/world_ip_tv/master/output/qa.m3u', country: 'QA', skipDeadOmxx: true },
+  { code: 'w_iq', url: 'https://raw.githubusercontent.com/Romaxa55/world_ip_tv/master/output/iq.m3u', country: 'IQ', skipDeadOmxx: true },
+  { code: 'w_om', url: 'https://raw.githubusercontent.com/Romaxa55/world_ip_tv/master/output/om.m3u', country: 'OM', skipDeadOmxx: true },
+  { code: 'w_lb', url: 'https://raw.githubusercontent.com/Romaxa55/world_ip_tv/master/output/lb.m3u', country: 'LB', skipDeadOmxx: true },
+  { code: 'w_jo', url: 'https://raw.githubusercontent.com/Romaxa55/world_ip_tv/master/output/jo.m3u', country: 'JO', skipDeadOmxx: true },
+  { code: 'w_ma', url: 'https://raw.githubusercontent.com/Romaxa55/world_ip_tv/master/output/ma.m3u', country: 'MA', skipDeadOmxx: true }
 ];
 
 const PLAYLIST_PRESETS = [
@@ -378,13 +388,13 @@ function getBeinRegion(ch) {
   const c = (ch && ch.country ? ch.country : '').toLowerCase();
   if (/\b(turk|turkiye|turkey|türkiye|tr\b|haber)\b/i.test(n) || c === 'tr') return { key: 'tr', rank: 3, label: '🇹🇷 beIN SPORTS Turk' };
   if (/\b(france|french|fr\b)\b/i.test(n) || c === 'fr') return { key: 'fr', rank: 2, label: '🇫🇷 beIN SPORTS France' };
-  if (/\b(english|en\b)\b/i.test(n) || ['gb', 'uk'].includes(c)) return { key: 'en', rank: 1, label: '🇬🇧 beIN SPORTS English' };
   if (
-    /\b(usa|us\b|esp|español|spanish|noroeste|asia|thailand|thai|indonesia|philippines|malaysia|singapore|hong\s*kong|australia|aus|new\s*zealand|nz\b|canada|ca\b|la\b|en\s*español|box\s*office|series|movies|gurme|iz)\b/i.test(n) ||
+    /\b(usa|us\b|esp|español|espanol|spanish|noroeste|asia|thailand|thai|indonesia|philippines|malaysia|singapore|hong\s*kong|australia|aus|new\s*zealand|nz\b|canada|ca\b|la\b|en\s*español|en\s*espanol|xtra|box\s*office|series|movies|gurme|iz)\b/i.test(n) ||
     ['us', 'es', 'th', 'id', 'ph', 'my', 'sg', 'hk', 'au', 'nz', 'ca', 'mx'].includes(c)
   ) {
-    return { key: 'other', rank: 4, label: '🌍 beIN SPORTS دولية وأخرى' };
+    return { key: 'other', rank: 4, label: '🌍 beIN SPORTS دولية ومجانية رسمية' };
   }
+  if (/\b(english|en\b)\b/i.test(n) || ['gb', 'uk'].includes(c)) return { key: 'en', rank: 1, label: '🇬🇧 beIN SPORTS English' };
   return { key: 'ar', rank: 0, label: '🟣 beIN SPORTS العربية (الأولى)' };
 }
 
@@ -495,7 +505,7 @@ function makeServerLabel(index, name, url) {
 function isValidStreamUrl(url) { return /^https?:\/\/.+/i.test(url); }
 
 function parseM3U(text, options = {}) {
-  const { fallbackCategory = 'custom', sourceId = 'manual', autoCategorize = false, maxChannels = 800, markArabic = false, forceCountry = '' } = options;
+  const { fallbackCategory = 'custom', sourceId = 'manual', autoCategorize = false, maxChannels = 800, markArabic = false, forceCountry = '', skipHosts = [] } = options;
   const lines = text.split(/\r?\n/);
   const map = new Map();
   let pendingMeta = null;
@@ -515,6 +525,10 @@ function parseM3U(text, options = {}) {
         lang: parseAttr(line, 'tvg-language')
       };
     } else if (!line.startsWith('#') && isValidStreamUrl(line)) {
+      if (skipHosts.length && skipHosts.some((h) => line.toLowerCase().includes(h))) {
+        pendingMeta = null;
+        continue;
+      }
       const meta = pendingMeta || { name: `بث ${map.size + 1}`, logo: '', group: '', country: forceCountry, lang: '' };
       pendingMeta = null;
       const cat = autoCategorize ? guessCategoryFromGroup(meta.group, meta.name, fallbackCategory) : fallbackCategory;
@@ -724,7 +738,7 @@ const DataStore = {
     if (!playlistId) return [];
     if (!this.episodesMap) {
       try {
-        const res = await fetch('./episodes.json?v=29');
+        const res = await fetch('./episodes.json?v=30');
         this.episodesMap = res.ok ? await res.json() : {};
       } catch {
         this.episodesMap = {};
@@ -757,7 +771,11 @@ const DataStore = {
   getBeinChannels() {
     const all = this.getAllChannels().filter(isBeinChannel);
     const merged = new Map();
+    const seenUrls = new Set();
     for (const ch of all) {
+      const firstUrl = ch.servers && ch.servers[0] && ch.servers[0].url;
+      if (firstUrl && seenUrls.has(firstUrl)) continue;
+      if (firstUrl) seenUrls.add(firstUrl);
       const key = ch.sourceId === 'official_yt' ? `yt_${ch.id}` : (normalizeChannelKey(ch.name) || ch.id);
       if (merged.has(key)) {
         const existing = merged.get(key);
@@ -915,12 +933,13 @@ const DataStore = {
         if (!res.ok) return;
         const txt = await res.text();
         this.publicChannelsByCat[`ar_${f.code}`] = parseM3U(txt, {
-          fallbackCategory: f.code === 'ftv_news' ? 'news' : (f.code === 'ftv_eg' ? 'egypt' : 'arabic'),
+          fallbackCategory: f.code === 'ftv_news' ? 'news' : ((f.code === 'ftv_eg' || f.code === 'w_eg') ? 'egypt' : 'arabic'),
           sourceId: `pub_ar_${f.code}`,
-          autoCategorize: f.code.startsWith('ftv_'),
+          autoCategorize: f.code.startsWith('ftv_') || f.code.startsWith('w_'),
           maxChannels: 180,
           markArabic: true,
-          forceCountry: f.country || f.code.toUpperCase()
+          forceCountry: f.country || f.code.toUpperCase(),
+          skipHosts: f.skipDeadOmxx ? ['omxx.net'] : []
         });
       })
     );

@@ -261,13 +261,14 @@ const MedhatPlayer = {
     document.addEventListener('keydown', (ev) => this.handleKeydown(ev));
   },
 
-  resolveStreamUrl(rawUrl) {
+  resolveStreamUrl(rawUrl, forceProxy = false) {
     const u = String(rawUrl || '').trim();
     const isHttpsPage = location.protocol === 'https:';
     const isHttpStream = /^http:\/\//i.test(u);
     const proxy = (DataStore.settings.httpsProxyUrl || '').trim();
+    const canProxy = Boolean(proxy && /^https:\/\//i.test(proxy));
 
-    if (isHttpsPage && isHttpStream && proxy && /^https:\/\//i.test(proxy)) {
+    if (canProxy && (forceProxy || (isHttpsPage && isHttpStream))) {
       const normalized = proxy.includes('?url=') ? proxy : (proxy.endsWith('/') ? `${proxy}?url=` : `${proxy}/?url=`);
       return { url: `${normalized}${encodeURIComponent(u)}`, proxied: true, blockedMixed: false };
     }
@@ -398,16 +399,18 @@ const MedhatPlayer = {
     this.el.video.classList.remove('hidden');
   },
 
-  loadServer(index, isRetry = false) {
+  loadServer(index, isRetry = false, forceProxy = false) {
     const ch = this.currentChannel;
     if (!ch || !ch.servers[index]) return;
 
     if (!isRetry) this._netRetries = 0;
+    this._triedProxy = forceProxy;
     this.serverIndex = index;
     const server = ch.servers[index];
     const rawUrl = server.url.trim();
-    const resolved = this.resolveStreamUrl(rawUrl);
+    const resolved = this.resolveStreamUrl(rawUrl, forceProxy);
     const url = resolved.url;
+    if (resolved.proxied) this._triedProxy = true;
 
     this.destroyStream();
     this.el.error.classList.add('hidden');
@@ -488,6 +491,14 @@ const MedhatPlayer = {
         // Don't waste retries on hard auth/not-found errors (401/403/404/410)
         const isHardAuthError = code === 401 || code === 403 || code === 404 || code === 410;
         if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+          // Auto CORS-proxy fallback! If direct browser request got blocked (status 0, e.g. beIN XTRA amagi.tv), retry immediately via Cloudflare Worker proxy!
+          const hasProxy = Boolean((DataStore.settings.httpsProxyUrl || '').trim());
+          if (navigator.onLine && code === 0 && !this._triedProxy && hasProxy) {
+            this._triedProxy = true;
+            this.setLoading(true, 'بنعدّي الحجب عن طريق البروكسي...');
+            this.loadServer(this.serverIndex, true, true);
+            return;
+          }
           if (navigator.onLine && !isHardAuthError && this._netRetries < 2) {
             this._netRetries += 1;
             const attempt = this._netRetries;
@@ -499,7 +510,7 @@ const MedhatPlayer = {
               if (this._manifestParsed) {
                 hls.startLoad();
               } else {
-                this.loadServer(this.serverIndex, true);
+                this.loadServer(this.serverIndex, true, this._triedProxy);
               }
             }, delayMs);
             return;
