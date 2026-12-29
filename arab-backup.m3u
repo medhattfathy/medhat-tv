@@ -1,0 +1,45 @@
+#EXTM3U
+#EXTINF:0 tvg-country="DZ;EG;MA;US" tvg-logo="https://i.imgur.com/1S4Y4xC.png" group-title="",ABN Africa (480p)
+https://mediaserver.abnvideos.com/streams/abnafrica.m3u8
+#EXTINF:0 tvg-country="DZ" tvg-logo="https://i.imgur.com/vyVEXYL.png" group-title="",AL24 News
+https://cdn.live.easybroadcast.io/abr_corp/66_al24_u4yga6h/corp/66_al24_u4yga6h_240p/chunks.m3u8
+#EXTINF:0 tvg-country="DZ" tvg-logo="https://i.imgur.com/vyVEXYL.png" group-title="",AL24 News (1080p)
+https://cdn.live.easybroadcast.io/abr_corp/66_al24_u4yga6h/playlist.m3u8
+#EXTINF:0 tvg-country="DZ;FR" tvg-logo="https://i.ibb.co/pdnMrZn/a24.png" group-title="",Africa 24,Africa 24 (1080p)
+https://africa24.vedge.infomaniak.com/livecast/ik:africa24/manifest.m3u8
+#EXTINF:0 tvg-country="DZ;AO;EG;MA" tvg-logo="https://i.imgur.com/YWIJdai.png" group-title="Sport",Africa 24 English (1080p),Africa 24 Sport (1080p)
+https://edge17.vedge.infomaniak.com/livecast/ik:africa24sport/manifest.m3u8
+#EXTINF:0 tvg-country="DZ;FR" tvg-logo="" group-title="Sport",Africa 24 Sport (1080p)
+https://africa24.vedge.infomaniak.com/livecast/ik:africa24sport/manifest.m3u8
+#EXTINF:0 tvg-country="DZ" tvg-logo="https://i.imgur.com/7bRVpnu.png" group-title="",Al Jazeera (1080p)
+https://live-hls-apps-aja-fa.getaj.net/AJA/index.m3u8
+#EXTINF:0 tvg-country="DZ" tvg-logo="https://upload.wikimedia.org/wikipedia/en/thumb/9/9a/Aljazeera_Mubasher.svg/512px-Aljazeera_Mubasher.svg.png" group-title="",Al Jazeera Mubasher (1080p)
+https://live-hls-apps-ajm-fa.getaj.net/AJM/index.m3u8
+#EXTINF:0 tvg-country="DZ;BH;IQ" tvg-logo="https://yt3.googleusercontent.com/h0_bBdVgCAXIPJFnQ4hZtE87cDY_qO7rkDAue8qXdmOFxZ5NaO3AFD1uCUcst-EsBcGJ8zl8EQ=s160-c-k-c0x00ffffff-no-rj" group-title="",Al Jazeera Mubasher 24 (1080p)
+https://live-hls-apps-ajm24-fa.getaj.net/AJM24/index.m3u8
+#EXTINF:0 tvg-country="DZ;BH;IQ" tvg-logo="https://yt3.googleusercontent.com/h0_bBdVgCAXIPJFnQ4hZtE87cDY_qO7rkDAue8qXdmOFxZ5NaO3AFD1uCUcst-EsBcGJ8zl8EQ=s160-c-k-c0x00ffffff-no-rj" group-title="",Al Jazeera Mubasher Broadcast 2 (1080p)
+https://live-hls-apps-ajm2-fa.getaj.net/AJM2/index.m3u8
+#EXTINF:0 tvg-country="DZ;BH" tvg-logo="https://i.imgur.com/zkBT0C8.png" group-title="",Al Qamar TV (1080p)
+https://streamer3.premio.link/alqamar/playlist.m3u8
+#EXTINF:0 tvg-country="DZ" tvg-logo="https://i.imgur.com/L8UPGPC.png" group-title="",Amou Yazid TV (576p)
+http://mkstream.servehttp.com:1940/AmouYazid/ay1/playlist.m3u8
+#EXTINF:0 tvg-country="DZ" tvg-logo="https://i.imgur.com/Ki3ySUE.png" group-title="",CNA (360p) [Not 24/7],CNA (Algeria) (360p) [Not 24/7]
+https://live.creacast.com/cna/stream/playlist.m3u8
+#EXTINF:0 tvg-country="DZ" tvg-logo="https://i.imgur.com/viB0FS2.png" group-title="",Canaf54 TV
+https://5caf24a595d94.streamlock.net:1937/pvyugfkzkc/pvyugfkzkc/playlist.m3u8
+#EXTINF:0 tvg-country="DZ;BH;OM;QA" tvg-logo="https://i.imgur.com/o1Vz78r.png" group-title="",France 24 Arabic (1080p)
+https://live.france24.com/hls/live/2037222/F24_AR_HI_HLS/master_5000.m3u8
+#EXTINF:0 tvg-country="DZ" tvg-logo="https://i.imgur.com/o1Vz78r.png" group-title="",France 24 Arabic (1080p)
+https://live.france24.com/hls/live/2037222-b/F24_AR_HI_HLS/master_5000.m3u8
+#EXTINF:0 tvg-country="DZ;BH;IQ;SA" tvg-logo="https://i.imgur.com/fRWaDyF.png" group-title="",MBC 5 (1080p)
+https://shd-gcp-live.edgenextcdn.net/live/bitmovin-mbc-5/ee6b000cee0629411b666ab26cb13e9b/index.m3u8
+#EXTINF:0 tvg-country="DZ" tvg-logo="https://cdn.colombia.com/canales/canal-mas-television-5347.jpg" group-title="",Más TV
+https://video.ejeserver.com/live/teledoradahd.m3u8
+#EXTINF:0 tvg-country="DZ" tvg-logo="" group-title="",Nile Drama (576p)
+http://185.9.2.18/chid_352/index.m3u8
+#EXTINF:0 tvg-country="DZ" tvg-logo="https://i.imgur.com/VEb631f.png" group-title="",TV2 (1080p),TV2 (Algeria) (1080p)
+http://185.9.2.18/chid_347/index.m3u8
+#EXTINF:0 tvg-country="IQ" tvg-logo="" group-title="",Althaqalayn TV
+http://62.60.207.173:8080/hls/thaqalayn/index.m3u8
+#EXTINF:0 tvg-country="JO" tvg-logo="" group-title="",Rotana Tarab Jordan City View (720p) [Not 24/7]
+http://45.63.116.205/hls3/stream1.m3u8

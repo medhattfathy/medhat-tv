@@ -1,9 +1,9 @@
 {
-  "version": "2.6.1",
-  "versionCode": 261,
+  "version": "2.6.2",
+  "versionCode": 262,
   "force": false,
-  "title": "تحديث v2.6.1 — رجوع ليستة beIN كاملة (40+ قناة) + beIN USA YouTube! 🟣",
-  "notes": "• رجّعنا ليستة beIN SPORTS القديمة كاملة (40 قناة مرتبة العربي الأول 1، 2، 3... + Xtra + English + France + Turk + Movies/Series)\n• إضافة قناة beIN SPORTS USA الرسمية لايف على YouTube جنب beIN SPORTS YouTube وXTRA 1080p وXTRA Español\n• توضيح صريح جوه القسم إن روابط السيرفر القديم (omxx.net) مقفولة حالياً بـ 401 Bearer Token من المصدر، وأي سيرفر بديل شغال بيطلع تلقائياً كسيرفر 1",
+  "title": "تحديث v2.6.2 — سيرفر احتياطي لـ XTRA Español + 22 قناة عربية شغالة! 📺",
+  "notes": "• إضافة السيرفر الاحتياطي الرسمي (Amagi LocalNow 1080p) لقناة beIN SPORTS XTRA Español\n• إضافة ملف arab-backup.m3u يضم 22 قناة عربية مفتوحة تم فحصها لايف (200 OK HLS) بدون أي روابط omxx ميتة",
   "apkUrl": "https://github.com/medhattfathy/medhat-tv-android/releases/latest",
   "exeUrl": "https://github.com/medhattfathy/medhat-tv-android/releases/latest"
 }

@@ -7,8 +7,8 @@ const DEFAULT_HTTPS_PROXY_URL = 'https://medhat-tv-proxy.medhat-faa2.workers.dev
 const ADMIN_API_BASE = 'https://medhat-tv-proxy.medhat-faa2.workers.dev';
 const DEFAULT_UPDATE_URL = 'https://medhattfathy.github.io/medhat-tv/version.json';
 
-const APP_VERSION = '2.6.1';
-const APP_VERSION_CODE = 261;
+const APP_VERSION = '2.6.2';
+const APP_VERSION_CODE = 262;
 
 const STORAGE_KEYS = {
   favorites: 'medhat_tv_favorites_v1',
@@ -75,7 +75,9 @@ const ARABIC_COUNTRY_FEEDS = [
   { code: 'w_om', url: 'https://raw.githubusercontent.com/Romaxa55/world_ip_tv/master/output/om.m3u', country: 'OM', skipDeadOmxx: true },
   { code: 'w_lb', url: 'https://raw.githubusercontent.com/Romaxa55/world_ip_tv/master/output/lb.m3u', country: 'LB', skipDeadOmxx: true },
   { code: 'w_jo', url: 'https://raw.githubusercontent.com/Romaxa55/world_ip_tv/master/output/jo.m3u', country: 'JO', skipDeadOmxx: true },
-  { code: 'w_ma', url: 'https://raw.githubusercontent.com/Romaxa55/world_ip_tv/master/output/ma.m3u', country: 'MA', skipDeadOmxx: true }
+  { code: 'w_ma', url: 'https://raw.githubusercontent.com/Romaxa55/world_ip_tv/master/output/ma.m3u', country: 'MA', skipDeadOmxx: true },
+  // Bundled verified live Arab FTA backup playlist (from Arab Countries.m3u8, zero omxx)
+  { code: 'gouaich_ar', url: './arab-backup.m3u?v=32', country: 'AR', skipDeadOmxx: true }
 ];
 
 const PLAYLIST_PRESETS = [
@@ -257,7 +259,10 @@ const OFFICIAL_BEIN_BACKUPS = [
     isLive: true,
     isArabic: false,
     sourceId: 'official_yt',
-    servers: [{ label: 'سيرفر رسمي (1080p HTTPS)', url: 'https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol.m3u8', quality: '1080p' }]
+    servers: [
+      { label: 'سيرفر رسمي (1080p CloudFront)', url: 'https://dc1644a9jazgj.cloudfront.net/beIN_Sports_Xtra_Espanol.m3u8', quality: '1080p' },
+      { label: 'سيرفر احتياطي (Amagi LocalNow)', url: 'https://amg01334-beinsportsllc-beinxtraesp-localnow-aekzc.amagi.tv/playlist.m3u8', quality: '1080p' }
+    ]
   }
 ];
 
@@ -1439,7 +1444,7 @@ const DataStore = {
     if (!playlistId) return [];
     if (!this.episodesMap) {
       try {
-        const res = await fetch('./episodes.json?v=31');
+        const res = await fetch('./episodes.json?v=32');
         this.episodesMap = res.ok ? await res.json() : {};
       } catch {
         this.episodesMap = {};
@@ -1637,7 +1642,7 @@ const DataStore = {
         this.publicChannelsByCat[`ar_${f.code}`] = parseM3U(txt, {
           fallbackCategory: f.code === 'ftv_news' ? 'news' : ((f.code === 'ftv_eg' || f.code === 'w_eg') ? 'egypt' : 'arabic'),
           sourceId: `pub_ar_${f.code}`,
-          autoCategorize: f.code.startsWith('ftv_') || f.code.startsWith('w_'),
+          autoCategorize: f.code.startsWith('ftv_') || f.code.startsWith('w_') || f.code === 'gouaich_ar',
           maxChannels: 180,
           markArabic: true,
           forceCountry: f.country || f.code.toUpperCase(),
